@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trực quan thuật toán OIDC</title>
+<meta name="claude:search" content="Trang demo tương tác về OpenID Connect: chạy từng bước luồng đăng nhập, PKCE, chữ ký RSA với số nhỏ, và kiểm tra ID Token khi bị tấn công. Interactive OIDC, PKCE, RS256 and JWT explainer in Vietnamese.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="giao_dien.css">
+<style>
+body{overflow-x:clip}
+header{background:var(--cob);color:var(--bg);padding:28px 24px 0}
+.in{max-width:1320px;margin:0 auto}
+header h1{margin:0 0 4px}header p{margin:0 0 20px}
+nav{display:flex;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--bg);padding:12px 20px;min-height:50px;cursor:pointer;font-weight:700}
+nav button:hover{text-decoration:underline;text-underline-offset:6px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+header :focus-visible{outline-color:var(--bg);outline-offset:-5px}
+main.in{padding:32px 0 48px}main.in,footer.in{width:calc(100% - 48px)}
+h2{font-size:32px;line-height:1.25;font-weight:800;margin:0 0 6px}
+h3{font-size:20px;margin:0 0 8px}
+.lead{margin:0 0 24px;max-width:75ch;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px;align-items:start}
+.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+label{margin-top:0}
+.box{background:var(--card);padding:16px 20px;margin:0 0 14px}
+.idp{background:var(--tint)}.app{background:var(--alt)}
+.good{background:var(--tint);color:var(--cob)}.badb{background:var(--redS);color:var(--red)}
+.verdict{font-size:22px;font-weight:800}
+.box p{margin:0 0 8px}.box p:last-child{margin:0}
+svg{width:100%;height:auto;display:block}svg text{font-family:inherit}
+.bits{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin:10px 0}.bits i{aspect-ratio:1;background:#C3CED1}.bits i.d{background:var(--cob)}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 12px 7px 0;vertical-align:top}th{border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.h{color:var(--ink)}.p{color:var(--mute)}.s{color:var(--cob);font-weight:700}
+ol.ck{list-style:none;margin:0;padding:0}ol.ck li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:10px 16px;margin:0 0 6px}
+footer{padding:0 0 40px;color:var(--mute);font-size:15px}
+.move{animation:go .55s cubic-bezier(.16,1,.3,1)}@keyframes go{from{opacity:0}}
+@media(max-width:860px){.two,.even{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>OpenID Connect chạy như thế nào?</h1>
+<p>Mọi giá trị trên trang được tính thật ngay trong trình duyệt, không cần mạng.</p>
+<nav role="tablist" id="nav"></nav>
+</div></header>
+<main class="in">
+
+<section id="t-luong">
+<h2>Luồng đăng nhập, từng bước</h2>
+<p class="lead">Bấm “Bước tiếp” hoặc phím mũi tên phải. ShopVui là ứng dụng giả định, IdP là nơi giữ tài khoản (ngoài đời là Google, Microsoft…).</p>
+<div class="bar"><button class="b" id="fPrev">Lùi</button><button class="b main" id="fNext">Bước tiếp</button><button class="b" id="fAuto" aria-pressed="false">Tự chạy</button><button class="b" id="fReset">Phiên mới</button><span id="fCount"></span></div>
+<div class="two"><div id="fSvg"></div><div id="fInfo" aria-live="polite"></div></div>
+</section>
+
+<section id="t-pkce" hidden>
+<h2>PKCE: trộm được code cũng vô dụng</h2>
+<p class="lead">App giữ bí mật <code>code_verifier</code>, chỉ gửi trước bản băm <code>code_challenge</code>. Khi đổi code, app phải đưa ra bí mật gốc.</p>
+<div class="two even">
+<div>
+<h3>1. App tạo cặp verifier / challenge</h3>
+<label for="ver">code_verifier (43-128 ký tự ngẫu nhiên)</label>
+<input id="ver" class="m" spellcheck="false" autocomplete="off">
+<div class="bar" style="margin-top:10px"><button class="b" id="vRand">Tạo ngẫu nhiên</button><button class="b" id="vRfc">Dùng ví dụ trong RFC 7636</button></div>
+<div class="box app"><p><b>SHA-256(verifier)</b>, viết dạng hex:</p><p class="m" id="vHex"></p></div>
+<div class="box app"><p><b>code_challenge</b> = BASE64URL của 32 byte trên:</p><p class="m" id="vCh"></p></div>
+<p id="vWarn" class="box badb" hidden></p>
+</div>
+<div>
+<h3>2. Có người mang code đến IdP</h3>
+<div class="bar"><button class="b" id="wApp">App thật</button><button class="b" id="wBad">Kẻ trộm code</button></div>
+<label for="att">code_verifier mà người này gửi</label>
+<input id="att" class="m" spellcheck="false" autocomplete="off">
+<div class="box idp" style="margin-top:12px"><p>IdP tự tính lại BASE64URL(SHA-256(…)):</p><p class="m" id="aCh"></p><p>So với challenge đã lưu:</p><p class="m" id="sCh"></p></div>
+<p id="aRes" class="box verdict" aria-live="polite"></p>
+<h3>Hai bản băm khác nhau ở bao nhiêu bit?</h3>
+<div class="bits" id="bits" role="img" aria-label="Lưới 256 bit, ô cam là bit khác nhau"></div>
+<p id="bitN"></p>
+</div>
+</div>
+</section>
+
+<section id="t-rsa" hidden>
+<h2>RSA với số nhỏ: ký và xác minh</h2>
+<p class="lead">Số thật dài 2048 bit. Ở đây dùng số nhỏ để tính tay được; phép toán giống hệt, chỉ khác độ lớn và bước đệm (padding).</p>
+<div class="two even">
+<div>
+<label for="key">Bộ số nguyên tố</label><select id="key"></select>
+<div class="box idp" id="kInfo" style="margin-top:12px"></div>
+<label for="hm">Giá trị băm của nội dung gốc (h)</label><input id="hm" type="number" min="2">
+<label for="ht" style="margin-top:12px">Giá trị băm của nội dung app nhận được</label><input id="ht" type="number" min="2">
+<div class="bar" style="margin-top:12px"><button class="b" id="tSame">Không ai sửa</button><button class="b" id="tMod">Kẻ gian sửa nội dung</button></div>
+</div>
+<div><div id="rSign"></div><div id="rVer"></div><p id="rRes" class="box verdict" aria-live="polite"></p></div>
+</div>
+</section>
+
+<section id="t-token" hidden>
+<h2>Kiểm tra ID Token thật (RS256, RSA 2048 bit)</h2>
+<p class="lead">Chọn một tình huống. App ShopVui kiểm tra lần lượt và chỉ cho đăng nhập khi tất cả các mục đều đạt.</p>
+<div class="bar" id="sc"></div>
+<div class="two even">
+<div>
+<div class="box" id="scNote"></div>
+<h3>Token app nhận được</h3>
+<div class="box m" id="tok"></div>
+<h3>Giải mã Base64URL (ai cũng đọc được)</h3>
+<pre class="box m" id="dec" style="white-space:pre-wrap"></pre>
+</div>
+<div><h3>ShopVui kiểm tra</h3><ol class="ck" id="ck"></ol><p id="tRes" class="box verdict" aria-live="polite"></p></div>
+</div>
+</section>
+</main>
+<footer class="in" id="self"></footer>
+
+<script>
+{
+/* ===== Phần lõi mật mã ===== */
+const enc=s=>new TextEncoder().encode(s);
+const primes=[];for(let n=2;primes.length<64;n++)if(primes.every(p=>n%p))primes.push(n);
+// Hằng số SHA-256: 32 bit đầu phần lẻ của căn bậc hai / bậc ba các số nguyên tố, tính bằng BigInt cho chính xác
+const root=(n,k)=>{let lo=0n,hi=1n<<80n;while(lo<hi){const m=(lo+hi+1n)>>1n;if(m**k<=n)lo=m;else hi=m-1n}return lo};
+const H0=primes.slice(0,8).map(p=>Number(root(BigInt(p)<<64n,2n)&0xffffffffn));
+const K=primes.map(p=>Number(root(BigInt(p)<<96n,3n)&0xffffffffn));
+function sha256(b){
+  const L=b.length,N=((L+8>>6)+1)*64,d=new Uint8Array(N);d.set(b);d[L]=0x80;
+  const v=new DataView(d.buffer);v.setUint32(N-8,Math.floor(L/2**29));v.setUint32(N-4,L*8>>>0);
+  const h=[...H0],w=new Uint32Array(64),r=(x,n)=>x>>>n|x<<32-n;
+  for(let o=0;o<N;o+=64){
+    for(let i=0;i<64;i++)w[i]=i<16?v.getUint32(o+i*4):(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+w[i-16];
+    let [a,q,c,e,f,g,j,k]=h;
+    for(let i=0;i<64;i++){
+      const t1=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&j)+K[i]+w[i]|0,t2=(r(a,2)^r(a,13)^r(a,22))+(a&q^a&c^q&c)|0;
+      k=j;j=g;g=f;f=e+t1|0;e=c;c=q;q=a;a=t1+t2|0;
+    }
+    [a,q,c,e,f,g,j,k].forEach((x,i)=>h[i]=h[i]+x>>>0);
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((x,i)=>ov.setUint32(i*4,x));return out;
+}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const big=b=>BigInt('0x'+(hex(b)||'0'));
+const modpow=(b,e,n)=>{let r=1n;b%=n;for(;e>0n;e>>=1n){if(e&1n)r=r*b%n;b=b*b%n}return r};
+const challenge=v=>b64u(sha256(enc(v)));
+// Khóa mẫu CÔNG KHAI in trong RFC 7515, phụ lục A.2. Chỉ để học, không bao giờ dùng thật.
+const N=big(unb('ofgWCuLjybRlzo0tZWJjNiuSfb4p4fAkd_wWJcyQoTbji9k0l8W26mPddxHmfHQp-Vaw-4qPCJrcS2mJPMEzP1Pt0Bm4d4QlL-yRT-SFd2lZS-pCgNMsD1W_YpRPEwOWvG6b32690r2jZ47soMZo9wGzjb_7OMg0LOL-bSf63kpaSHSXndS5z5rexMdbBYUsLA9e-KXBdQOS-UTo7WTBEMa2R2CapHg665xsmtdVMTBQY4uDZlxvb3qCo5ZwKh9kG4LT6_I5IhlJH7aGhyxXFvUK-DWNmoudF8NAco9_h9iaGNj8q2ethFkMLs91kzk2PAcDTW9gb54h4FRWyuXpoQ'));
+const D=big(unb('Eq5xpGnNCivDflJsRQBXHx1hdR1k6Ulwe2JZD50LpXyWPEAeP88vLNO97IjlA7_GQ5sLKMgvfTeXZx9SE-7YwVol2NXOoAJe46sui395IW_GO-pWJ1O0BkTGoVEn2bKVRUCgu-GjBVaYLU6f3l9kJfFNS3E0QbVdxzubSu3Mkqzjkn439X0M_V51gfpRLI9JYanrC4D4qAdGcopV_0ZHHzQlBjudU2QvXt4ehNYTCBr6XCLQUShb1juUO1ZdiYoFaFQT5Tw8bGUl_x_jTj3ccPDVZFD9pIuhLhBOneufuBiB4cS98l2SR_RQyGWSeWjnczT0QU91p1DhOVRuOopznQ'));
+const E=65537n;
+const pad=msg=>'0001'+'ff'.repeat(202)+'00'+'3031300d060960864801650304020105000420'+hex(sha256(enc(msg))); // EMSA-PKCS1-v1_5, 256 byte
+const toBytes=x=>Uint8Array.from(x.toString(16).padStart(512,'0').match(/../g),h=>parseInt(h,16));
+const rsSign=msg=>b64u(toBytes(modpow(BigInt('0x'+pad(msg)),D,N)));
+const rsVerify=(msg,sig)=>{try{const s=unb(sig);return s.length===256&&big(s)<N&&modpow(big(s),E,N).toString(16).padStart(512,'0')===pad(msg)}catch{return false}};
+const j64=o=>b64u(enc(JSON.stringify(o)));
+const makeToken=(p,h={alg:'RS256',typ:'JWT',kid:'k1'})=>{const m=j64(h)+'.'+j64(p);return m+'.'+rsSign(m)};
+const readPart=s=>JSON.parse(new TextDecoder().decode(unb(s)));
+function validate(token,ctx){
+  const [h,p,s='']=token.split('.'),H=readPart(h),P=readPart(p),t=x=>new Date(x*1000).toLocaleTimeString('vi-VN');
+  return [
+    ['alg là RS256 (đã chốt trước)',H.alg==='RS256',`Token ghi alg = ${H.alg}. App không tin giá trị này mà so với cấu hình của mình.`],
+    ['Chữ ký đúng khóa công khai của IdP',H.alg==='RS256'&&rsVerify(h+'.'+p,s),'Tính s^e mod n rồi so với bản băm của header.payload.'],
+    ['iss đúng IdP đã đăng ký',P.iss===ctx.iss,`iss = ${P.iss}`],
+    ['aud chứa client_id của ShopVui',[].concat(P.aud).includes(ctx.aud),`aud = ${P.aud}`],
+    ['Chưa hết hạn (exp)',ctx.now<P.exp,`Bây giờ ${t(ctx.now)}, hết hạn ${t(P.exp)}`],
+    ['nonce khớp với phiên này',P.nonce===ctx.nonce,`Trong token: ${P.nonce}; app đang nhớ: ${ctx.nonce}`]];
+}
+const egcdInv=(a,m)=>{let [r0,r1,s0,s1]=[a,m,1,0];while(r1){const q=Math.floor(r0/r1);[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1]}return (s0%m+m)%m};
+
+/* ===== Tự kiểm tra với số liệu in trong RFC ===== */
+const RM='eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ';
+const RS='cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw';
+const RFCV='dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+const tests=[
+  ['SHA-256("abc") theo FIPS 180-4',hex(sha256(enc('abc')))==='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+  ['PKCE theo RFC 7636 phụ lục B',challenge(RFCV)==='E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'],
+  ['Ký RS256 theo RFC 7515 A.2',rsSign(RM)===RS],
+  ['Xác minh RS256 theo RFC 7515 A.2',rsVerify(RM,RS)],
+  ['Từ chối khi nội dung bị sửa',!rsVerify(RM+'x',RS)]];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+window.selfTest=tests;
+$('self').textContent=`Tự kiểm tra: ${tests.filter(t=>t[1]).length}/${tests.length} đạt (${tests.map(t=>t[0]+': '+(t[1]?'đạt':'HỎNG')).join('; ')}). Khóa RSA là khóa mẫu công khai trong RFC 7515, không dùng trong thực tế.`;
+
+/* ===== Tab ===== */
+const tabs=[['luong','Luồng đăng nhập'],['pkce','PKCE'],['rsa','RSA số nhỏ'],['token','Kiểm tra ID Token']];
+$('nav').innerHTML=tabs.map(([i,n])=>`<button role="tab" id="n-${i}">${n}</button>`).join('');
+let tab='luong';
+const show=t=>{tab=t;for(const [i] of tabs){$('t-'+i).hidden=i!==t;$('n-'+i).setAttribute('aria-selected',i===t)}};
+for(const [i] of tabs)$('n-'+i).onclick=()=>{location.hash=i;show(i)};
+const fromHash=()=>{const h=location.hash.slice(1);show(tabs.some(t=>t[0]===h)?h:'luong')};
+addEventListener('hashchange',fromHash);
+
+/* ===== 1. Luồng ===== */
+const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+let F,step=0,timer;
+const newSession=()=>{const v=rnd(32),nonce=rnd(9);const now=Math.floor(Date.now()/1000);
+  const pl={iss:'https://idp.example',sub:'24400320',aud:'shopvui-web',exp:now+600,iat:now,nonce,name:'Nguyễn An'};
+  F={v,ch:challenge(v),state:rnd(9),nonce,code:rnd(12),at:rnd(18),pl,now,tok:makeToken(pl)};step=0};
+// [từ, đến, nhãn, tiêu đề, giải thích, dữ liệu]; 0 = trình duyệt, 1 = ShopVui, 2 = IdP
+const S=()=>[
+ [0,1,'Bấm “Đăng nhập bằng IdP”','Người dùng muốn đăng nhập','ShopVui không hỏi mật khẩu. Nó chuẩn bị ba giá trị ngẫu nhiên: state, nonce và code_verifier.',{state:F.state,nonce:F.nonce,code_verifier:F.v}],
+ [1,0,'302: chuyển sang IdP','ShopVui gửi yêu cầu qua trình duyệt','ShopVui băm code_verifier thành code_challenge và chỉ gửi bản băm. scope=openid là dấu hiệu biến OAuth thành OIDC.',{response_type:'code',scope:'openid profile',client_id:'shopvui-web',redirect_uri:'https://shopvui.example/cb',state:F.state,nonce:F.nonce,code_challenge:F.ch,code_challenge_method:'S256'}],
+ [0,2,'GET /authorize','Trình duyệt mở trang IdP','IdP kiểm tra client_id và redirect_uri có đúng như đã đăng ký, rồi lưu code_challenge lại.',{'IdP lưu':F.ch}],
+ [0,2,'Mật khẩu + đồng ý','Người dùng đăng nhập tại IdP','Mật khẩu chỉ đi đến IdP, ShopVui không bao giờ thấy. IdP đặt cookie phiên của riêng mình: đây là mấu chốt của SSO.',{'Cookie tại idp.example':'phiên đăng nhập của Nguyễn An'}],
+ [2,1,'code + state (qua trình duyệt)','IdP trả mã dùng một lần','Code đi qua thanh địa chỉ nên có thể bị lộ. Vì vậy nó ngắn hạn, dùng một lần và bị khóa bởi PKCE. ShopVui kiểm tra state khớp.',{code:F.code,state:F.state}],
+ [1,2,'POST /token: code + verifier','ShopVui đổi code lấy token','Lần này hai máy chủ nói chuyện trực tiếp qua TLS, không qua trình duyệt.',{grant_type:'authorization_code',code:F.code,code_verifier:F.v}],
+ [2,2,'PKCE: băm và so sánh','IdP chạy PKCE','IdP băm verifier vừa nhận và so với challenge đã lưu ở bước 3. Khớp nghĩa là đúng app đã bắt đầu phiên này.',{'BASE64URL(SHA-256(verifier))':challenge(F.v),'challenge đã lưu':F.ch,'Kết quả':challenge(F.v)===F.ch?'KHỚP':'KHÔNG KHỚP'}],
+ [2,1,'ID Token + Access Token','IdP ký ID Token bằng RS256','IdP dùng khóa bí mật để ký. ID Token cho biết người dùng là ai; Access Token dùng để gọi API.',{id_token:F.tok,access_token:F.at}],
+ [1,1,'RS256: xác minh ID Token','ShopVui kiểm tra token','ShopVui dùng khóa công khai của IdP, rồi kiểm tra iss, aud, exp, nonce.',Object.fromEntries(validate(F.tok,{iss:'https://idp.example',aud:'shopvui-web',now:F.now,nonce:F.nonce}).map(c=>[c[0],c[1]?'ĐẠT':'KHÔNG ĐẠT']))],
+ [1,0,'Đăng nhập thành công','ShopVui tạo phiên riêng','ShopVui nhận diện người dùng bằng cặp (iss, sub), không dùng email.',{'Người dùng':F.pl.iss+' | '+F.pl.sub}],
+ [0,2,'App thứ hai: /authorize + cookie','SSO: mở ứng dụng khác','Người dùng vào PhimHay, cũng dùng IdP này. Trình duyệt tự gửi cookie phiên đã có từ bước 4.',{client_id:'phimhay-web',Cookie:'phiên của idp.example'}],
+ [2,0,'code mới, không hỏi mật khẩu','SSO hoàn tất','IdP thấy phiên còn hiệu lực nên cấp code mới cho PhimHay. PhimHay nhận ID Token riêng với aud riêng.',{aud:'phimhay-web',sub:F.pl.sub}]];
+function drawFlow(){
+  const st=S(),X=[110,400,690],names=['Trình duyệt','ShopVui (RP)','IdP'],col=['#475460','#0F1A24','#1B3FD6'],G=43;
+  let o=X.map((x,i)=>`<line x1="${x}" y1="52" x2="${x}" y2="${70+12*G}" stroke="${col[i]}" stroke-width="2" stroke-dasharray="5 5"/><rect x="${x-90}" y="8" width="180" height="44" fill="${col[i]}"/><text x="${x}" y="36" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">${names[i]}</text>`).join('');
+  st.slice(0,step).forEach(([a,b,l],i)=>{const y=93+i*G,on=i===step-1,c=on?col[a]:'#6B7981',w=on?4:2;
+    o+=`<g${on?' class="move"':''}>`;
+    if(a===b)o+=`<rect x="${X[a]-(a===2?168:135)}" y="${y-21}" width="270" height="30" fill="${on?col[a]:'#F3F6F5'}" stroke="${col[a]}" stroke-width="2"/><text x="${X[a]-(a===2?33:0)}" y="${y}" text-anchor="middle" font-size="17" font-weight="600" fill="${on?'#fff':col[a]}">${i+1}. ${l}</text>`;
+    else{const d=b>a?1:-1,x2=X[b]-d*4;o+=`<line x1="${X[a]}" y1="${y}" x2="${x2-d*8}" y2="${y}" stroke="${c}" stroke-width="${w}"/><path d="M${x2} ${y}l${-d*13} -7v14z" fill="${c}"/><text x="${(X[a]+X[b])/2}" y="${y-8}" text-anchor="middle" font-size="17" font-weight="${on?700:400}" fill="${on?col[a]:'#475460'}" stroke="#F3F6F5" stroke-width="5" paint-order="stroke">${i+1}. ${l}</text>`}
+    o+='</g>'});
+  $('fSvg').innerHTML=`<svg viewBox="0 0 800 ${80+12*G}" role="img" aria-label="Sơ đồ tuần tự, đang ở bước ${step}">${o}</svg>`;
+  $('fCount').textContent=`Bước ${step}/${st.length}`;$('fPrev').disabled=!step;$('fNext').disabled=step===st.length;
+  if(!step){$('fInfo').innerHTML='<div class="box"><h3>Ba vai</h3><p><b>Trình duyệt</b>: người dùng.</p><p><b>ShopVui (RP)</b>: ứng dụng cần biết bạn là ai.</p><p><b>IdP</b>: nơi giữ tài khoản và ký xác nhận.</p></div>';return}
+  const c=st[step-1];
+  $('fInfo').innerHTML=`<h3>Bước ${step}. ${c[3]}</h3><p>${c[4]}</p><div class="box ${c[0]===2?'idp':c[0]===1?'app':''}">${Object.entries(c[5]).map(([k,v])=>`<p><b>${esc(k)}</b><br><span class="m">${esc(v)}</span></p>`).join('')}</div>`;
+}
+const stop=()=>{clearInterval(timer);timer=0;$('fAuto').setAttribute('aria-pressed','false')};
+const go=d=>{step=Math.max(0,Math.min(12,step+d));if(step===12)stop();drawFlow()};
+$('fNext').onclick=()=>{stop();go(1)};$('fPrev').onclick=()=>{stop();go(-1)};$('fReset').onclick=()=>{stop();newSession();drawFlow()};
+$('fAuto').onclick=()=>{if(timer)return stop();if(step===12)step=0;$('fAuto').setAttribute('aria-pressed','true');go(1);timer=setInterval(()=>go(1),3500)};
+addEventListener('keydown',e=>{if(tab!=='luong'||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight'){stop();go(1)}if(e.key==='ArrowLeft'){stop();go(-1)}});
+
+/* ===== 2. PKCE ===== */
+function drawPkce(){
+  const v=$('ver').value,a=$('att').value,hv=sha256(enc(v)),ha=sha256(enc(a)),ok=b64u(hv)===b64u(ha),valid=/^[A-Za-z0-9\-._~]{43,128}$/.test(v);
+  $('vHex').textContent=hex(hv);$('vCh').textContent=$('sCh').textContent=b64u(hv);$('aCh').textContent=b64u(ha);
+  $('vWarn').hidden=valid;$('vWarn').textContent=`Verifier này không hợp lệ theo RFC 7636: cần 43-128 ký tự gồm A-Z a-z 0-9 - . _ ~ (hiện có ${v.length} ký tự).`;
+  $('aRes').className='box verdict '+(ok&&valid?'good':'badb');
+  $('aRes').textContent=!valid?'Verifier của app chưa hợp lệ, IdP từ chối.':ok?'KHỚP: IdP phát token.':'KHÔNG KHỚP: IdP từ chối (invalid_grant).';
+  let n=0,o='';for(let i=0;i<256;i++){const d=(hv[i>>3]^ha[i>>3])>>(7-i%8)&1;n+=d;o+=d?'<i class="d"></i>':'<i></i>'}
+  $('bits').innerHTML=o;$('bitN').textContent=n?`Khác ${n}/256 bit (${Math.round(n/2.56)}%). Sai một ký tự cũng làm khoảng một nửa số bit thay đổi, nên không thể dò dần.`:'Giống nhau hoàn toàn: 0/256 bit khác.';
+}
+$('ver').oninput=$('att').oninput=drawPkce;
+const setV=v=>{$('ver').value=$('att').value=v;drawPkce()};
+$('vRand').onclick=()=>setV(rnd(32));$('vRfc').onclick=()=>setV(RFCV);
+$('wApp').onclick=()=>{$('att').value=$('ver').value;drawPkce()};
+$('wBad').onclick=()=>{const v=$('ver').value;$('att').value=v.slice(0,-1)+(v.endsWith('A')?'B':'A');drawPkce()};
+
+/* ===== 3. RSA số nhỏ ===== */
+const keys=[[3,11,3],[11,17,7],[61,53,17]];
+$('key').innerHTML=keys.map(([p,q,e],i)=>`<option value="${i}">p = ${p}, q = ${q}, e = ${e}</option>`).join('');
+const powSteps=(b,e,n)=>{let r=1,x=b%n;const rows=[];for(let k=e,i=0;k;k>>=1,i++){const bit=k&1;if(bit)r=r*x%n;rows.push([2**i,x,bit,r]);x=x*x%n}return [r,rows]};
+const powTable=(b,e,n,name)=>{const [r,rows]=powSteps(b,e,n);return [r,`<div class="scroll"><table><tr><th>Lũy thừa</th><th>Giá trị mod ${n}</th><th>Có trong ${name} = ${e}?</th><th>Tích dồn</th></tr>${rows.map(([p,x,bit,t])=>`<tr><td>${b}<sup>${p}</sup></td><td>${x}</td><td>${bit?'có, nhân vào':'không'}</td><td>${t}</td></tr>`).join('')}</table></div>`]};
+function drawRsa(){
+  const [p,q,e]=keys[$('key').value],n=p*q,phi=(p-1)*(q-1),d=egcdInv(e,phi);
+  $('kInfo').innerHTML=`<p>n = p × q = ${p} × ${q} = <b>${n}</b></p><p>φ(n) = (p − 1)(q − 1) = <b>${phi}</b></p><p>d sao cho e × d chia φ(n) dư 1: ${e} × ${d} = ${e*d} = ${(e*d-1)/phi} × ${phi} + 1</p><p><b>Khóa công khai</b> (n, e) = (${n}, ${e}): ai cũng biết</p><p><b>Khóa bí mật</b> d = ${d}: chỉ IdP giữ</p>`;
+  const h=+$('hm').value,t=+$('ht').value,okIn=[h,t].every(x=>Number.isInteger(x)&&x>=2&&x<n);
+  if(!okIn){$('rSign').innerHTML=$('rVer').innerHTML='';$('rRes').className='box verdict badb';$('rRes').textContent=`Hãy nhập số nguyên từ 2 đến ${n-1}.`;return}
+  const [s,ts]=powTable(h,d,n,'d'),[m,tv]=powTable(s,e,n,'e');
+  $('rSign').innerHTML=`<div class="box idp"><h3>IdP ký: s = h<sup>d</sup> mod n</h3><p>s = ${h}<sup>${d}</sup> mod ${n} = <b>${s}</b></p>${ts}</div>`;
+  $('rVer').innerHTML=`<div class="box app"><h3>App xác minh: s<sup>e</sup> mod n</h3><p>${s}<sup>${e}</sup> mod ${n} = <b>${m}</b></p>${tv}<p>App tự băm nội dung nhận được: <b>${t}</b></p></div>`;
+  $('rRes').className='box verdict '+(m===t?'good':'badb');$('rRes').textContent=m===t?`${m} = ${t}: chữ ký hợp lệ.`:`${m} ≠ ${t}: nội dung đã bị sửa, từ chối.`;
+}
+$('key').onchange=()=>{$('hm').value=$('ht').value=4;drawRsa()};
+$('hm').oninput=$('ht').oninput=drawRsa;
+$('tSame').onclick=()=>{$('ht').value=$('hm').value;drawRsa()};
+$('tMod').onclick=()=>{const [p,q]=keys[$('key').value],h=+$('hm').value;$('ht').value=h+1<p*q?h+1:h-1;drawRsa()};
+
+/* ===== 4. ID Token ===== */
+const scen=[
+ ['Hợp lệ','Token do IdP cấp cho ShopVui, đúng phiên này.',()=>makeToken(base())],
+ ['Sửa người dùng','Kẻ gian đổi sub thành tài khoản admin nhưng giữ chữ ký cũ.',()=>{const [h,,s]=makeToken(base()).split('.');return [h,j64({...base(),sub:'admin'}),s].join('.')}],
+ ['alg = none','Kẻ gian ghi “không cần chữ ký” vào header và bỏ trống phần chữ ký.',()=>j64({alg:'none',typ:'JWT'})+'.'+j64({...base(),sub:'admin'})+'.'],
+ ['Token của app khác','Chữ ký thật, nhưng token cấp cho PhimHay. Kẻ gian đem sang ShopVui dùng.',()=>makeToken({...base(),aud:'phimhay-web'})],
+ ['Hết hạn','Token thật nhưng đã quá giờ exp.',()=>makeToken({...base(),iat:F.now-7200,exp:F.now-3600})],
+ ['Phát lại token cũ','Token thật của một phiên trước, nonce không khớp phiên hiện tại.',()=>makeToken({...base(),nonce:'phien-cu-123'})]];
+const base=()=>F.pl;
+$('sc').innerHTML=scen.map((s,i)=>`<button class="b" id="s${i}">${s[0]}</button>`).join('');
+function drawTok(i){
+  scen.forEach((_,k)=>$('s'+k).setAttribute('aria-pressed',k===i));
+  const t=scen[i][2](),[h,p,s]=t.split('.'),c=validate(t,{iss:'https://idp.example',aud:'shopvui-web',now:F.now,nonce:F.nonce}),ok=c.every(x=>x[1]);
+  $('scNote').textContent=scen[i][1];
+  $('tok').innerHTML=`<span class="h">${h}</span>.<span class="p">${p}</span>.<span class="s">${s||'(trống)'}</span>`;
+  $('dec').textContent='HEADER  '+JSON.stringify(readPart(h),null,2)+'\n\nPAYLOAD '+JSON.stringify(readPart(p),null,2);
+  $('ck').innerHTML=c.map(([n,k,why])=>`<li class="${k?'good':'badb'}"><b>${k?'Đạt':'Hỏng'}</b><span><b style="white-space:normal">${esc(n)}</b><br><span style="color:var(--ink)">${esc(why)}</span></span></li>`).join('');
+  $('tRes').className='box verdict '+(ok?'good':'badb');$('tRes').textContent=ok?'Cho đăng nhập.':'Từ chối đăng nhập.';
+}
+scen.forEach((_,i)=>$('s'+i).onclick=()=>drawTok(i));
+
+newSession();drawFlow();setV(RFCV);$('hm').value=$('ht').value=4;drawRsa();drawTok(0);fromHash();
+}
+</script>
+</body>
+</html>
