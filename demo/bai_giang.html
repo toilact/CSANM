@@ -81,6 +81,16 @@ textarea.m{font-size:15px}
 .lo .moi{background:var(--tint)}
 .buoc{list-style:none;padding:0;margin:14px 0;max-width:none}
 .buoc li{display:grid;grid-template-columns:44px 150px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.vai{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin:0 0 14px;text-align:center}
+.vai>div{padding:10px 6px;background:var(--alt);color:var(--mute);line-height:1.35;font-size:15px}.vai>div b{display:block;font-size:17px}
+.vai>.on{background:var(--ink);color:var(--bg)}.vai>.on.i{background:var(--cob)}
+.ten{grid-column:1/-1;position:relative;height:16px}
+.ten i{position:absolute;top:7px;height:3px;background:var(--ink)}.ten i::after{content:"";position:absolute;top:-6px;border:7.5px solid transparent}
+.ten .p::after{right:-4px;border-left:12px solid var(--ink);border-right:0}.ten .t::after{left:-4px;border-right:12px solid var(--ink);border-left:0}
+.lop4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.lop4>div{padding:14px 16px;background:var(--bg)}.lop4>div:first-child{background:var(--tint)}.lop4>div:last-child{background:var(--redS)}
+.lop4 b{display:block;margin:0 0 4px}.lop4 .m{white-space:pre-wrap;font-size:14px;line-height:1.55}
+@media(max-width:700px){.lop4{grid-template-columns:minmax(0,1fr)}}
 .buoc li>b:first-child{font-size:24px;line-height:1.2;color:var(--cob)}
 pre{margin:0;overflow-x:auto;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace}
 pre.o{padding:16px 20px;margin:14px 0}
@@ -148,6 +158,16 @@ iframe{width:100%;height:820px;border:0;background:var(--bg)}
 <p>Hãy hình dung bạn vào một tòa nhà. Bảo vệ không có hồ sơ của bạn, họ xem căn cước. Họ tin tấm thẻ vì nó có dấu hiệu chống giả mà chỉ nhà nước làm được. Ở đây nhà nước là IdP, bảo vệ là ShopVui, căn cước là <b>ID Token</b>, dấu hiệu chống giả là <b>chữ ký số</b>.</p>
 <h3>Định nghĩa</h3>
 <p><b>OpenID Connect (OIDC)</b> là một lớp định danh nằm trên giao thức OAuth 2.0. Nó cho phép ứng dụng biết chắc người dùng là ai, dựa vào việc một máy chủ khác đã xác thực người đó.</p>
+<h3>Ngoài đời nó có tác dụng gì?</h3>
+<p>Bạn dùng nó gần như mỗi ngày mà không để ý:</p>
+<div class="scroll"><table><tr><th>Tình huống</th><th>Ai là IdP</th><th>Được lợi gì</th></tr>
+<tr><td>Bấm “Đăng nhập bằng Google” ở một trang mới</td><td>Google</td><td>Khỏi tạo thêm mật khẩu. Trang đó bị trộm dữ liệu thì cũng không có mật khẩu Google của bạn để mất</td></tr>
+<tr><td>“Đăng nhập bằng Apple” trên iPhone</td><td>Apple</td><td>Vào app bằng khuôn mặt, có thể giấu email thật với app</td></tr>
+<tr><td>Nhân viên mở email, lịch, phần mềm chấm công, kho tài liệu của công ty</td><td>Microsoft Entra ID, Okta hoặc Keycloak của công ty</td><td>Sáng đăng nhập một lần. Nhân viên nghỉ việc, công ty khóa đúng một tài khoản là chặn được đăng nhập mới ở mọi nơi</td></tr>
+<tr><td>Trường học có cổng đăng nhập chung cho nhiều trang</td><td>Máy chủ tài khoản của trường</td><td>Một tài khoản sinh viên dùng cho nhiều hệ thống</td></tr>
+<tr><td>Máy chạy tự động của GitHub (GitHub Actions) đưa phần mềm lên đám mây</td><td>GitHub</td><td>Không có người dùng nào cả, máy tự chứng minh mình là ai với máy khác. Khỏi cất mật khẩu đám mây trong kho mã</td></tr></table></div>
+<p>Google, Microsoft, Apple và GitHub đều công bố cấu hình OIDC công khai. Mở thử <a href="https://accounts.google.com/.well-known/openid-configuration">trang cấu hình của Google</a>: bạn sẽ thấy địa chỉ đăng nhập, địa chỉ đổi token và chữ <code>RS256</code>, đúng những thứ demo của nhóm có.</p>
+<p><b>Người làm app được gì?</b> Không phải lưu mật khẩu, không phải viết trang quên mật khẩu, không phải tự làm xác thực hai lớp. Những việc khó và dễ sai đó giao cho nơi chuyên làm.</p>
 <p>Từ “OAuth 2.0” để đến bài 3. Bây giờ chỉ cần nhớ: OIDC là <b>giao thức</b>, tức là quy tắc các bên nói chuyện với nhau. Bên trong quy tắc đó có dùng vài thuật toán.</p>
 <div data-q="1b"></div>
 <div data-q="1c"></div>
@@ -229,7 +249,13 @@ iframe{width:100%;height:820px;border:0;background:var(--bg)}
 <section data-bai="Mười bước đăng nhập">
 <div class="muctieu"><p><b>Học xong bạn làm được:</b> kể mười bước theo thứ tự, và nói vì sao cần từng bước. Đây là xương sống của bài thuyết trình.</p></div>
 <div data-q="5a"></div>
-<h3>Mười bước và lý do</h3>
+<h3>Một câu chuyện trước đã: An đăng ký phòng gym giá sinh viên</h3>
+<p>Phòng gym giảm giá cho sinh viên. An nói “em là sinh viên”, nhưng gym không quen An. Gym cũng không được phép hỏi mật khẩu cổng sinh viên của An. Cách giải quyết: nhờ <b>phòng đào tạo</b> của trường xác nhận.</p>
+<p>Phòng gym là <b>ShopVui</b>, phòng đào tạo là <b>IdP</b>, An đi lại giữa hai nơi giống như <b>trình duyệt</b>. Mỗi bước dưới đây có bốn góc nhìn. Đọc ô màu xanh trước, hiểu rồi mới xem ba ô còn lại.</p>
+<div class="o" id="chuyen"></div>
+<p>Cả câu chuyện gói trong một câu: <b>gym không tin lời An, gym tin con dấu của trường</b>. Các con số, ảnh chụp chìa khóa, phiếu hẹn chỉ để bảo đảm con dấu đó đến đúng tay, đúng lúc, đúng người.</p>
+<p><b>Còn SSO?</b> Chiều hôm đó An sang thư viện thành phố, nơi cũng giảm giá cho sinh viên. An lại được cử sang phòng đào tạo. Lần này An còn đeo thẻ khách từ bước 4, nên phòng đào tạo không hỏi giấy tờ nữa mà phát phiếu hẹn luôn. Bài 10 nói kỹ.</p>
+<h3>Tóm lại mười bước</h3>
 <ol class="buoc" id="muoi"></ol>
 <p>Luồng này có tên <b>Authorization Code Flow kèm PKCE</b>. Có hai luồng khác là Implicit (trả token thẳng qua trình duyệt, nay nên tránh) và Hybrid (lai hai kiểu, hiếm dùng).</p>
 <details data-khung="thuat_toan.html#luong"><summary>Xem mười bước chạy với giá trị thật</summary></details>
@@ -554,6 +580,18 @@ sso:[
 ['phimhay.localhost:9002',{IdP:'idp_session = k3…',ShopVui:'app_session = m5…',PhimHay:'app_session = t7…'},'PhimHay đổi code lấy ID Token riêng, có aud = phimhay, rồi tạo phiên riêng. Không ai chia sẻ token cho ai.'],
 ['shopvui.localhost:9001/logout',{IdP:'idp_session = k3…',ShopVui:'(đã xóa)',PhimHay:'app_session = t7…'},'Bấm Thoát ở ShopVui. Chỉ phiên của ShopVui mất. PhimHay vẫn vào được, IdP vẫn nhớ bạn.']]};
 
+/* Câu chuyện phòng gym: [các mũi tên, vai đang làm, tên bước, chuyện, trên màn hình, dữ liệu, bỏ đi thì sao]. 0 trình duyệt, 1 ShopVui, 2 IdP */
+const CHUYEN=[
+[[[0,1]],[0,1],'An xin đăng ký','An đến quầy gym: “Cho em đăng ký giá sinh viên”. Lễ tân mở một hồ sơ mới. Họ ghi số hồ sơ, số phiếu, và lấy một chiếc chìa khóa mới tinh cất vào ngăn kéo.','Trang ShopVui có nút “Đăng nhập bằng IdP”. Không có ô mật khẩu nào.','state = x7Kp2          (số hồ sơ)\nnonce = A7             (số phiếu)\ncode_verifier = dBjftJeZ4CVP…   (chìa khóa)\nCả ba nằm ở máy chủ ShopVui.','Không có hồ sơ thì lát nữa có người quay lại, gym không biết đó là ai và đang làm dở việc gì.'],
+[[[1,0]],[1,0],'Gym cử An sang trường','Lễ tân đưa An một tờ giấy giới thiệu: gym nào, địa chỉ ở đâu, số hồ sơ, số phiếu, kèm ảnh chụp chiếc chìa khóa. Chìa thật vẫn trong ngăn kéo.','Chưa kịp thấy gì, trình duyệt đã tự chuyển trang.','302, sang idp.localhost:9000/authorize\n  client_id = shopvui\n  redirect_uri = …/callback\n  state = x7Kp2\n  nonce = A7\n  code_challenge = E9Melhoa2Owv…   (ảnh chìa khóa)','Nếu gửi luôn chìa thật ở đây, ai nhìn trộm tờ giấy cũng có chìa. PKCE thành vô ích.'],
+[[[0,2]],[0,2],'Trường xem giấy giới thiệu','An đưa giấy cho phòng đào tạo. Họ tra sổ: gym này có đăng ký với trường không, địa chỉ có đúng như trong sổ không. Rồi họ ghim ảnh chìa khóa vào hồ sơ.','Thanh địa chỉ đổi sang tên miền của IdP. Hiện ô tài khoản và mật khẩu.','GET /authorize?client_id=shopvui&…\nIdP so redirect_uri với địa chỉ đã đăng ký.','Kẻ gian sửa địa chỉ thành nhà hắn, và giấy tờ của An được gửi về đó.'],
+[[[0,2]],[0,2],'An chứng minh mình là An','An đưa thẻ sinh viên cho phòng đào tạo xem. Gym ở xa, không thấy gì. Đúng người rồi, họ cho An đeo một chiếc thẻ khách dùng cả ngày.','Bạn gõ an / matkhau123 rồi bấm Đăng nhập.','POST /login   (đến IdP, không đến ShopVui)\nIdP đặt cookie idp_session = k3…   (thẻ khách)','Nếu An đưa thẻ cho gym xem hộ, gym cầm được cả giấy tờ của An. Đó là cách làm cũ, trước khi có OIDC.'],
+[[[2,0],[0,1]],[2,0,1],'An cầm phiếu hẹn về gym','Phòng đào tạo không đưa giấy xác nhận cho An cầm, vì đi đường có thể rơi. Họ đưa một phiếu hẹn, dùng một lần, hết hạn sau 60 giây. An đưa phiếu cho gym. Lễ tân kiểm tra số hồ sơ ghi trên phiếu có đúng hồ sơ của An không.','Trình duyệt tự quay về ShopVui. Nếu nhìn nhanh, bạn thấy chữ code= trên thanh địa chỉ.','302, về shopvui.localhost:9001/callback\n  code = Zt4mQ…     (phiếu hẹn)\n  state = x7Kp2     (số hồ sơ)','Không so số hồ sơ thì kẻ gian đưa bạn phiếu hẹn của hắn, và bạn được ghi tên vào hồ sơ của hắn.'],
+[[[1,2]],[1,2],'Gym tự đi lấy giấy','Nhân viên gym đến thẳng phòng đào tạo bằng đường riêng, nộp phiếu hẹn cùng chìa khóa thật lấy từ ngăn kéo. An ngồi chờ ở quầy, không tham gia.','Trang đang tải. Bạn không thấy bước này.','POST /token   (máy chủ gọi máy chủ)\n  code = Zt4mQ…\n  code_verifier = dBjftJeZ4CVP…   (chìa thật)\n  client_secret = …','Nếu chỉ cần phiếu hẹn, người nhặt được phiếu của An cũng đến lấy giấy được.'],
+[[],[2],'Trường so chìa khóa với ảnh','Phòng đào tạo xé phiếu hẹn để không ai dùng lại, rồi so chiếc chìa với tấm ảnh đã ghim ở bước 3. Khớp: đúng là gym đã mở hồ sơ này.','Vẫn đang tải.','BASE64URL(SHA-256(dBjftJeZ4CVP…))\n = E9Melhoa2Owv…\nđã lưu E9Melhoa2Owv…   → khớp','Đây là chỗ kẻ trộm phiếu thua: hắn có phiếu, có thể có cả ảnh, nhưng không có chìa.'],
+[[[2,1]],[2,1],'Trường đóng dấu, trao giấy','Phòng đào tạo viết giấy xác nhận: ai cấp, sinh viên nào, cấp cho gym nào, hết hạn lúc nào, số phiếu bao nhiêu. Rồi đóng con dấu mà chỉ trường có.','Vẫn đang tải.','ID Token:\n  iss = idp.localhost:9000   (trường)\n  sub = an-001               (sinh viên nào)\n  aud = shopvui              (cho gym nào)\n  exp = 10:05\n  nonce = A7                 (số phiếu)\n  + chữ ký RS256             (con dấu)','Giấy không có dấu thì ai cũng tự đánh máy ra được.'],
+[[],[1],'Gym soi tờ giấy','Lễ tân soi từng mục: dấu có thật không, đúng trường không, có ghi tên gym mình không, còn hạn không, số phiếu có đúng A7 không. Sai một mục là trả lại.','Vẫn đang tải. Từ bước 5 đến đây chỉ chớp mắt.','alg đúng RS256?      đạt\nchữ ký đúng?         đạt\niss đúng IdP?        đạt\naud = shopvui?       đạt\ncòn hạn?             đạt\nnonce = A7?          đạt','Chỉ xem dấu mà quên xem tên gym, thì giấy cấp cho nơi khác cũng dùng được ở đây.'],
+[[[1,0]],[1,0],'An thành hội viên','Gym làm cho An một thẻ hội viên của riêng gym. Từ hôm sau An quẹt thẻ này, không phải quay lại trường mỗi lần đến tập.','ShopVui hiện “Xin chào Nguyễn An”.','ShopVui đặt cookie app_session = m5…\nLưu người dùng theo cặp (iss, sub).','Không có thẻ riêng thì mỗi lần bấm sang trang khác, An lại phải đi trọn vòng này.']];
 const MUOI=[
 ['Trình duyệt → ShopVui','Bấm “Đăng nhập bằng IdP”','ShopVui sinh ba số ngẫu nhiên: state, nonce, code_verifier, giữ ở máy chủ của mình.'],
 ['ShopVui → trình duyệt','Chuyển hướng sang IdP (302)','Kèm state, nonce và code_challenge là bản băm của verifier. Verifier thì chưa gửi.'],
@@ -692,6 +730,12 @@ const veJwt=()=>{let ok=true;try{JSON.parse($('jwt').value)}catch{ok=false}
 $('jwt').oninput=veJwt;veJwt();
 
 /* Bài 5 */
+{const o=$('chuyen'),TEN=['Trình duyệt','ShopVui','IdP'],DOI=['An','Phòng gym','Phòng đào tạo'];let i=0;
+ const giua=k=>(2*k+1)*100/6,ve=()=>{const [mt,on,ten,...x]=CHUYEN[i];
+  o.innerHTML=`<h4>Bước ${i+1}/10. ${ten}</h4><div class="vai">${TEN.map((n,k)=>`<div class="${on.includes(k)?'on':''}${k===2?' i':''}"><b>${DOI[k]}</b>${n}</div>`).join('')}${mt.map(([a,b])=>`<div class="ten" role="img" aria-label="Từ ${TEN[a]} đến ${TEN[b]}"><i class="${b>a?'p':'t'}" style="left:${giua(Math.min(a,b))}%;width:${Math.abs(b-a)*100/3}%"></i></div>`).join('')}</div>
+  <div class="lop4" aria-live="polite">${['Chuyện ở phòng gym','Trên màn hình của bạn','Dữ liệu đi qua','Bỏ bước này thì sao?'].map((h,k)=>`<div><b>${h}</b><span${k===2?' class="m"':''}>${esc(x[k].replace(/ {3,}\(/g,'  ('))}</span></div>`).join('')}</div>
+  <div class="hang"><button class="b" ${i?'':'disabled'}>Lùi</button><button class="b main">${i<9?'Bước tiếp':'Xem lại từ đầu'}</button></div>`;
+  const [l,n]=o.querySelectorAll('button');l.onclick=()=>{i--;ve()};n.onclick=()=>{i=(i+1)%10;ve();o.querySelectorAll('button')[1].focus({preventScroll:true})}};ve()}
 $('muoi').innerHTML=MUOI.map((m,i)=>`<li><b>${i+1}</b><span>${m[0]}</span><span><b>${m[1]}.</b> ${m[2]}</span></li>`).join('');
 const xepLai=()=>{let k=0,sai=0;const o=$('xep');o.innerHTML=`<p id="xepBao" aria-live="polite">Bước 1 là gì?</p><ol></ol><div class="hang">${tron(MUOI.map((_,i)=>i)).map(i=>`<button class="b" data-i="${i}">${MUOI[i][1]}</button>`).join('')}</div>`;
   o.querySelector('.hang').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lam')return xepLai();
@@ -768,7 +812,7 @@ can(challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')==='E9Melhoa2OwvFrEM
 can(powmod(4,7,33)===16&&powmod(16,3,33)===4,'ví dụ RSA');
 can(BO.every(([p,q,e])=>{const n=p*q,f=(p-1)*(q-1);let d=1;while(e*d%f!==1)d++;for(let h=2;h<n;h++)if(powmod(powmod(h,d,n),e,n)!==h)return false;return d!==e}),'bộ số bài tập RSA');
 can(Object.values(Q).every(([,a])=>a.filter(x=>x[1]).length===1),'mỗi câu đúng một đáp án');
-can(NOI.length===12&&bai.length===13&&MUOI.length===10,'đủ bài');
+can(NOI.length===12&&bai.length===13&&MUOI.length===10&&CHUYEN.length===10&&CHUYEN.every(c=>c.length===7),'đủ bài');
 }
 </script>
 </body>

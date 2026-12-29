@@ -57,6 +57,17 @@ Trong OIDC, nhà nước là **IdP** (Google, Microsoft…), bảo vệ là **�
 
 **Với OIDC:** chỉ IdP giữ mật khẩu. Các ứng dụng nhận một lời xác nhận có chữ ký.
 
+**Ngoài đời dùng ở đâu?**
+
+| Tình huống | IdP là ai | Được lợi gì |
+|---|---|---|
+| “Đăng nhập bằng Google” ở một trang mới | Google | Khỏi tạo mật khẩu mới. Trang đó bị trộm dữ liệu cũng không mất mật khẩu Google |
+| “Đăng nhập bằng Apple” trên iPhone | Apple | Vào app bằng khuôn mặt, có thể giấu email thật |
+| Nhân viên dùng email, lịch, chấm công của công ty | Entra ID, Okta hoặc Keycloak | Đăng nhập một lần. Người nghỉ việc: khóa một tài khoản là chặn được đăng nhập mới ở mọi nơi |
+| GitHub Actions đưa phần mềm lên đám mây | GitHub | Máy tự chứng minh danh tính với máy khác, khỏi cất mật khẩu đám mây trong kho mã |
+
+Cả bốn nơi Google, Microsoft, Apple, GitHub Actions đều công bố trang cấu hình OIDC và ghi `RS256` (kiểm tra ngày 29/12/2026).
+
 | Mốc | Sự kiện |
 |---|---|
 | 2012 | OAuth 2.0 (RFC 6749): chuẩn hóa việc ủy quyền |
@@ -170,6 +181,23 @@ Giải mã phần đầu và phần giữa:
 ## 7. Luồng đăng nhập từng bước
 
 Đây là **Authorization Code Flow kết hợp PKCE**, luồng nên dùng hiện nay.
+
+**Ví dụ để dễ nhớ: An đăng ký phòng gym giá sinh viên.** Gym (ShopVui) không quen An, nên nhờ phòng đào tạo của trường (IdP) xác nhận. An đi lại giữa hai nơi, giống trình duyệt. Bản bấm từng bước nằm ở bài 5 của [bai_giang.html](demo/bai_giang.html).
+
+| Bước | Ở phòng gym | Trong OIDC |
+|---|---|---|
+| 1 | An xin đăng ký. Gym mở hồ sơ, cất một chìa khóa mới vào ngăn kéo | Sinh `state`, `nonce`, `code_verifier` |
+| 2 | Gym đưa giấy giới thiệu, kèm ảnh chụp chìa khóa | Chuyển hướng sang IdP, kèm `code_challenge` |
+| 3 | Trường tra sổ: gym có đăng ký không, đúng địa chỉ không | Kiểm tra `client_id`, `redirect_uri` |
+| 4 | An đưa thẻ sinh viên cho trường xem, gym không thấy. Trường cho An đeo thẻ khách | Nhập mật khẩu tại IdP. IdP đặt cookie phiên |
+| 5 | An cầm phiếu hẹn dùng một lần về gym, gym so số hồ sơ | `code` qua trình duyệt, kiểm tra `state` |
+| 6 | Gym tự đến trường, nộp phiếu hẹn và chìa thật | `POST /token` ở kênh sau |
+| 7 | Trường xé phiếu, so chìa với ảnh | PKCE |
+| 8 | Trường viết giấy xác nhận, đóng dấu | ID Token, ký RS256 |
+| 9 | Gym soi dấu, tên trường, tên gym, hạn dùng, số phiếu | Sáu cửa kiểm tra |
+| 10 | Gym làm thẻ hội viên riêng cho An | Phiên riêng của ứng dụng |
+
+Sau đó An sang thư viện, lại được cử sang trường. An còn đeo thẻ khách nên trường không hỏi giấy tờ nữa: đó là **SSO**.
 
 ```mermaid
 sequenceDiagram
