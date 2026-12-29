@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Học OpenID Connect</title>
+<meta name="claude:search" content="Khóa học tương tác 13 bài về OpenID Connect bằng tiếng Việt, cho người bắt đầu từ con số không: OAuth 2.0, ID Token, SHA-256, PKCE, RSA tính tay, SSO, tấn công, đọc mã Java và thi thử vấn đáp. Interactive OIDC course with quizzes, exercises and flashcards.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="giao_dien.css">
+<style>
+body{overflow-x:clip}
+a{color:var(--cob);text-underline-offset:4px}
+.w{max-width:1180px;margin:0 auto;padding:0 20px}
+/* Trang mở đầu */
+.hero{background:var(--cob);color:var(--bg);padding:44px 0 52px}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.1;letter-spacing:-1px;margin:0 0 18px}
+.hero p{margin:0 0 22px;max-width:46ch}
+.hero :focus-visible{outline-color:var(--bg)}
+.the{background:var(--card);color:var(--ink);padding:22px 24px}
+.the h2{font-size:20px;margin:0 0 12px;line-height:1.3}
+.the dl{background:none;padding:0;margin:0 0 14px;grid-template-columns:112px minmax(0,1fr);gap:4px 12px}
+.the dt{font-weight:400;color:var(--mute)}
+.the label{margin:0 0 4px;font-size:15px}
+.dau{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0 0}
+.dau p{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
+.bit{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;background:var(--alt);padding:4px}
+.bit i{aspect-ratio:1}.bit i.k{background:var(--ink)}.bit i.x{background:var(--red)}
+.rong{grid-template-columns:repeat(32,1fr)}.rong i{background:#C3CED1}.rong i.x{background:var(--red)}
+.ket{font-weight:700;margin:14px 0 0!important;padding:10px 14px;background:var(--tint);color:var(--cob)!important;font-size:16px!important;max-width:none!important}
+.ket.sai{background:var(--redS);color:var(--red)!important}
+.muc{padding-top:40px;padding-bottom:60px}
+.muc h2{font-size:30px;line-height:1.25;margin:0 0 6px}
+.buoi{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 28px;padding:20px 0;border-top:2px solid var(--ink)}
+.buoi h3{margin:0;font-size:19px;padding-top:10px}
+.buoi a{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;padding:10px 12px;color:var(--ink);text-decoration:none;min-height:46px}
+.buoi a:hover{background:var(--alt)}.buoi a b{color:var(--cob)}.buoi a span:last-child{color:var(--mute);font-size:15px}
+.buoi a.xong span:last-child{color:var(--cob);font-weight:700}
+/* Trong bài */
+.tren{background:var(--ink);color:var(--bg);position:sticky;top:0;z-index:5}
+.tren .w{display:flex;gap:18px;align-items:center;min-height:56px}
+.tren a{color:var(--bg);font-weight:700;flex:none;padding:12px 0}
+.tren select{width:auto;flex:1;max-width:420px;background:var(--ink);color:var(--bg);border-color:var(--line);font-size:16px;padding:8px}
+.tren span{margin-left:auto;flex:none;font-size:15px}
+.tren :focus-visible{outline-color:var(--bg)}
+.bai{display:grid;grid-template-columns:250px minmax(0,1fr);gap:48px;align-items:start;padding-top:36px;padding-bottom:72px}
+#ds{position:sticky;top:84px;font-size:15.5px;line-height:1.4}
+#ds a{display:block;padding:8px 10px;color:var(--mute);text-decoration:none}
+#ds a:hover{background:var(--alt)}#ds a[aria-current]{background:var(--ink);color:var(--bg)}
+#ds a.xong::after{content:" · xong";color:var(--cob);font-weight:700}#ds a[aria-current].xong::after{color:var(--bg)}
+section>p,section>ul,section>ol{max-width:68ch}
+section h2{font-size:clamp(28px,4vw,40px);line-height:1.15;font-weight:800;letter-spacing:-.5px;margin:0 0 14px}
+section h3{font-size:23px;line-height:1.3;margin:40px 0 8px}
+section li{margin:0 0 8px}
+.muctieu{background:var(--alt);padding:14px 20px;margin:0 0 26px}
+.muctieu p{margin:0}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 14px 9px 0;vertical-align:top;border-bottom:1px solid var(--line)}th{border-bottom:2px solid var(--ink)}
+.o{background:var(--card);padding:20px 24px;margin:22px 0}
+.o h4,.hoi h4{margin:0 0 10px;font-size:18px;line-height:1.4}
+.o p{margin:0 0 10px}.o>:last-child{margin-bottom:0}
+.hoi{background:var(--card);padding:20px 24px;margin:22px 0}
+.hoi.doan{background:var(--tint)}
+.hoi small{display:block;font-size:15px;color:var(--mute);margin:0 0 4px}
+.lc{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);padding:11px 14px;margin:0 0 8px;cursor:pointer;min-height:46px;color:var(--ink)}
+.lc:hover{border-color:var(--ink)}
+.lc.d{background:var(--cob);border-color:var(--cob);color:#fff}.lc.s{background:var(--redS);border-color:var(--red);color:var(--red)}
+.gt{margin:10px 0 0!important}
+textarea{width:100%;min-height:110px;font:inherit;padding:12px 14px;border:2px solid var(--mute);background:var(--bg);color:var(--ink);resize:vertical}
+textarea.m{font-size:15px}
+.noi{background:var(--ink);color:var(--bg);padding:24px 26px;margin:40px 0 0}
+.noi h3{margin:0 0 6px}.noi textarea{background:var(--card)}
+.noi label.y{font-weight:400;display:flex;gap:12px;align-items:flex-start;margin:0;padding:8px 0;min-height:44px}
+.noi input[type=checkbox]{width:22px;height:22px;flex:none;margin:3px 0 0;accent-color:var(--cob)}
+.noi :focus-visible{outline-color:var(--bg)}
+.noi .b{margin-top:10px}.noi .mau{background:#22303C;padding:14px 18px;margin:12px 0 0}
+.hang{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.hang .b{line-height:1.3}
+.thanh{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;background:var(--bg);border:2px solid var(--ink);padding:10px 14px;overflow-wrap:anywhere;margin:0 0 12px}
+.lo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 14px}
+.lo div{background:var(--alt);padding:10px 14px;font-size:15px}.lo b{display:block}
+.lo .moi{background:var(--tint)}
+.buoc{list-style:none;padding:0;margin:14px 0;max-width:none}
+.buoc li{display:grid;grid-template-columns:44px 150px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.buoc li>b:first-child{font-size:24px;line-height:1.2;color:var(--cob)}
+pre{margin:0;overflow-x:auto;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace}
+pre.o{padding:16px 20px;margin:14px 0}
+.tk{color:var(--mute)}.tk b{color:var(--ink);font-weight:400}.tk i{color:var(--cob);font-style:normal}
+.ma{overflow-x:auto;background:var(--card);padding:10px 0;margin:14px 0 0}
+.ma button{display:block;width:max-content;min-width:100%;text-align:left;border:0;background:none;padding:5px 20px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre;cursor:pointer;color:var(--ink)}
+.ma button:hover{background:var(--alt)}.ma button[aria-pressed=true]{background:var(--cob);color:#fff}
+.giai{background:var(--tint);padding:14px 20px;margin:0 0 26px;min-height:80px}
+.so{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px 16px;align-items:center;max-width:620px}
+.so label{margin:0;font-weight:400}.so input{padding:9px 11px}.so input.d{border-color:var(--cob);background:var(--tint)}.so input.s{border-color:var(--red);background:var(--redS)}
+details{margin:18px 0;background:var(--alt);padding:0 20px}summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:46px}details[open]{padding-bottom:18px}
+iframe{width:100%;height:820px;border:0;background:var(--bg)}
+.cuoi{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:32px 0 0}
+.viec label{display:flex;gap:12px;font-weight:400;margin:0;padding:12px 0;border-bottom:1px solid var(--line)}.viec input{width:22px;height:22px;flex:none;margin:3px 0 0;accent-color:var(--cob)}
+.the2{background:var(--card);padding:28px 30px;margin:18px 0;min-height:230px}.the2 h3{margin:0 0 14px;font-size:26px}
+.do{display:flex;height:14px;background:var(--line);margin:10px 0}.do i{background:var(--cob)}.do i+i{background:#8FA3F0}
+[hidden]{display:none!important}
+@media(max-width:900px){.hero .w,.bai{grid-template-columns:minmax(0,1fr)}#ds{display:none}.bai{padding-top:24px}.buoi{grid-template-columns:minmax(0,1fr)}.tren span{display:none}}
+@media(max-width:600px){table{font-size:15px}.buoc li{grid-template-columns:36px minmax(0,1fr)}.buoc li>:last-child{grid-column:2}.o,.hoi,.noi,.the2{padding:18px 16px}.buoi a{grid-template-columns:28px minmax(0,1fr)}.buoi a span:last-child{grid-column:2}}
+</style>
+</head>
+<body>
+
+<div id="nha">
+<header class="hero"><div class="w">
+<div>
+<h1>OpenID Connect, học từ con số không</h1>
+<p>13 bài, đi từ nút “Đăng nhập bằng Google” đến từng dòng Java trong demo của nhóm. Bài nào cũng theo một nhịp: đoán trước, học, tự tay làm, rồi nói lại bằng lời của mình.</p>
+<p><a class="b" id="batdau" href="#bai-1">Bắt đầu bài 1</a></p>
+</div>
+<div class="the">
+<h2>ID Token: tấm thẻ mà cả đồ án xoay quanh</h2>
+<dl><dt>Ai cấp</dt><dd>IdP</dd><dt>Cấp cho</dt><dd>ShopVui</dd><dt>Hết hạn</dt><dd>10:05</dd></dl>
+<label for="ten">Tên người dùng trên thẻ (thử sửa một chữ)</label>
+<input id="ten" value="Nguyễn An" autocomplete="off" spellcheck="false">
+<div class="dau"><div><div class="bit" id="d1"></div><p>Dấu vân tay lúc thẻ được cấp</p></div><div><div class="bit" id="d2"></div><p>Dấu vân tay tính lại từ thẻ bây giờ</p></div></div>
+<p class="ket" id="dk" aria-live="polite"></p>
+</div>
+</div></header>
+<main class="muc w">
+<h2>Sáu buổi học</h2>
+<p>Học theo thứ tự, vì bài sau dùng kiến thức bài trước. Tiến độ được lưu trong trình duyệt này.</p>
+<div id="mucluc"></div>
+</main>
+</div>
+
+<div id="lop" hidden>
+<div class="tren"><div class="w"><a href="#dau">Mục lục</a><select id="chon" aria-label="Chọn bài"></select><span id="tiendo"></span></div></div>
+<div class="w bai">
+<nav id="ds" aria-label="Các bài"></nav>
+<main id="noidung">
+
+<section data-bai="Nút “Đăng nhập bằng Google” thật ra làm gì?">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> kể tên bốn nhân vật và nói được OpenID Connect là gì trong hai câu.</p></div>
+<div data-q="1a"></div>
+<h3>Chuyện trước khi có nút đó</h3>
+<p>Mỗi trang web tự giữ mật khẩu của bạn. Bạn có vài chục tài khoản nên thường dùng lại một mật khẩu. Một trang nhỏ bị trộm dữ liệu, kẻ gian đem mật khẩu đó thử ở email, ngân hàng, mạng xã hội.</p>
+<p>Ý tưởng để thoát cảnh này: <b>chỉ một nơi giữ mật khẩu</b>, và nơi đó xác nhận với các trang khác rằng “đúng là người này”.</p>
+<h3>Bốn nhân vật</h3>
+<div class="scroll"><table><tr><th>Nhân vật</th><th>Tên trong chuẩn</th><th>Trong demo</th><th>Việc của họ</th></tr>
+<tr><td>Bạn</td><td>End-User</td><td>Nguyễn An</td><td>Đăng nhập</td></tr>
+<tr><td>Trình duyệt</td><td>User Agent</td><td>Chrome</td><td>Mang thông điệp qua lại</td></tr>
+<tr><td>Ứng dụng</td><td>Relying Party (RP)</td><td>ShopVui, PhimHay</td><td>Muốn biết bạn là ai</td></tr>
+<tr><td>Nơi giữ tài khoản</td><td>OpenID Provider, hay gọi là <b>IdP</b></td><td>IdP cổng 9000</td><td>Kiểm tra mật khẩu, cấp thẻ</td></tr></table></div>
+<p>Hãy hình dung bạn vào một tòa nhà. Bảo vệ không có hồ sơ của bạn, họ xem căn cước. Họ tin tấm thẻ vì nó có dấu hiệu chống giả mà chỉ nhà nước làm được. Ở đây nhà nước là IdP, bảo vệ là ShopVui, căn cước là <b>ID Token</b>, dấu hiệu chống giả là <b>chữ ký số</b>.</p>
+<h3>Định nghĩa</h3>
+<p><b>OpenID Connect (OIDC)</b> là một lớp định danh nằm trên giao thức OAuth 2.0. Nó cho phép ứng dụng biết chắc người dùng là ai, dựa vào việc một máy chủ khác đã xác thực người đó.</p>
+<p>Từ “OAuth 2.0” để đến bài 3. Bây giờ chỉ cần nhớ: OIDC là <b>giao thức</b>, tức là quy tắc các bên nói chuyện với nhau. Bên trong quy tắc đó có dùng vài thuật toán.</p>
+<div data-q="1b"></div>
+<div data-q="1c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Năm thứ về web phải biết trước">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> giải thích chuyển hướng, cookie, và phân biệt “kênh trước” với “kênh sau”. Bài này là nền, học kỹ thì các bài sau rất nhẹ.</p></div>
+<div data-q="2a"></div>
+<h3>Năm khái niệm</h3>
+<ol>
+<li><b>Yêu cầu và trả lời.</b> Trình duyệt gửi yêu cầu (request), máy chủ gửi trả lời (response). Web chỉ có vậy, lặp đi lặp lại.</li>
+<li><b>Tham số trên địa chỉ.</b> Trong <code>/authorize?client_id=shopvui&amp;state=x7</code>, mọi thứ sau dấu <code>?</code> là dữ liệu gửi kèm. Nó hiện trên thanh địa chỉ và nằm lại trong lịch sử.</li>
+<li><b>Chuyển hướng, mã 302.</b> Máy chủ trả lời “hãy sang địa chỉ này”, trình duyệt tự đi. Đây là cách ShopVui đưa bạn sang IdP.</li>
+<li><b>Cookie.</b> Mẩu dữ liệu máy chủ nhờ trình duyệt giữ. Lần sau quay lại <i>đúng trang đó</i>, trình duyệt tự gửi kèm. Nhờ cookie mà trang web nhớ được bạn đã đăng nhập.</li>
+<li><b>HTTPS (TLS).</b> Mã hóa đường truyền, người đứng giữa không đọc được.</li>
+</ol>
+<h3>Đi thử một lượt</h3>
+<p>Bấm “Tiếp” và nhìn hai thứ: thanh địa chỉ và lọ cookie.</p>
+<div data-di="web"></div>
+<h3>Kênh trước và kênh sau</h3>
+<p><b>Kênh trước</b> đi qua trình duyệt, nằm trên thanh địa chỉ. Có thể lộ qua lịch sử, qua tiện ích cài thêm, qua nhật ký máy chủ. <b>Kênh sau</b> là máy chủ gọi thẳng máy chủ, trình duyệt không thấy.</p>
+<p>Cả thiết kế của OIDC dựa trên một ý: kênh trước chỉ chở thứ lộ ra cũng không sao, còn thứ quý thì đi kênh sau.</p>
+<div data-q="2b"></div>
+<div data-q="2c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="“Bạn là ai” khác “bạn được làm gì”">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> trả lời câu gần như chắc chắn bị hỏi: OIDC khác OAuth 2.0 thế nào?</p></div>
+<div data-q="3a"></div>
+<h3>Hai câu hỏi khác nhau</h3>
+<p><b>Xác thực</b> (authentication) trả lời “bạn là ai?”. <b>Ủy quyền</b> (authorization) trả lời “được làm gì?”. Hai từ tiếng Anh gần giống nhau nên rất dễ lẫn. Thử phân loại:</p>
+<div data-pl="xacthuc"></div>
+<h3>OAuth 2.0 lo phần ủy quyền</h3>
+<p>Bạn dùng một app in ảnh, app cần đọc ảnh trong Google Photos. Đưa mật khẩu Google cho app thì quá nguy hiểm. OAuth 2.0 (2012) giải quyết: Google cấp cho app một <b>Access Token</b>, chỉ mở được đúng phần ảnh.</p>
+<p>Access Token giống <b>chìa khóa phòng khách sạn</b>: mở được phòng, nhưng trên chìa không ghi tên bạn.</p>
+<h3>Lấy chìa khóa làm căn cước thì hỏng</h3>
+<p>Giả sử ShopVui cho đăng nhập bằng Access Token:</p>
+<ol><li>Bạn đăng nhập vào một app xấu. App xấu có Access Token của bạn.</li><li>App xấu đưa token đó cho ShopVui.</li><li>ShopVui hỏi Google “token này của ai?”, Google đáp tên bạn. ShopVui cho kẻ xấu vào tài khoản của bạn.</li></ol>
+<p>Lỗ hổng nằm ở chỗ token không ghi <i>cấp cho ứng dụng nào</i>. OIDC (2014) thêm <b>ID Token</b>, có trường <code>aud</code> ghi rõ điều đó.</p>
+<div class="scroll"><table><tr><th></th><th>Access Token</th><th>ID Token</th></tr>
+<tr><td>Giống</td><td>Chìa khóa phòng</td><td>Căn cước</td></tr>
+<tr><td>Dùng để</td><td>Gọi API</td><td>Biết người dùng là ai</td></tr>
+<tr><td>Ai đọc</td><td>Máy chủ API</td><td>Ứng dụng</td></tr>
+<tr><td>Định dạng</td><td>Tùy, ứng dụng coi như chuỗi mờ</td><td>Luôn là JWT (bài 4)</td></tr></table></div>
+<p>OIDC không thay OAuth 2.0. Nó đi cùng đường đó và thêm: scope <code>openid</code>, ID Token, tham số <code>nonce</code>, địa chỉ UserInfo để hỏi thêm thông tin, và cách tự tìm cấu hình (Discovery).</p>
+<div data-q="3b"></div>
+<div data-q="3c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Mở một ID Token ra xem">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> chỉ vào ba phần của token, đọc từng trường và nói nó để làm gì.</p></div>
+<div data-q="4a"></div>
+<h3>Ba phần, nối bằng dấu chấm</h3>
+<p>ID Token viết theo chuẩn <b>JWT</b> (JSON Web Token): <code>header.payload.signature</code>. Phần đầu ghi thuật toán ký, phần giữa ghi thông tin, phần cuối là chữ ký.</p>
+<p>Sửa nội dung bên dưới và nhìn phần giữa của token đổi theo.</p>
+<div class="o"><label for="jwt" style="margin-top:0">Payload (JSON)</label>
+<textarea id="jwt" class="m" spellcheck="false" style="min-height:200px"></textarea>
+<h4 style="margin-top:14px">Token</h4><p class="m tk" id="jwtRa"></p><p class="gt" id="jwtBao"></p></div>
+<p>Bạn vừa thấy: chuỗi trông như mật mã đó chỉ là <b>Base64URL</b>, một cách viết chữ khác. Ai cũng đổi ngược lại được. Vì vậy không bao giờ để bí mật trong payload. Chữ ký chống <i>sửa</i>, không chống <i>đọc</i>.</p>
+<h3>Các trường phải thuộc</h3>
+<div class="scroll"><table><tr><th>Trường</th><th>Đọc là</th><th>Nếu không có thì</th></tr>
+<tr><td><code>iss</code></td><td>issuer: ai cấp</td><td>Nhận nhầm thẻ của nơi khác cấp</td></tr>
+<tr><td><code>sub</code></td><td>subject: mã người dùng, không đổi</td><td>Không biết đây là tài khoản nào</td></tr>
+<tr><td><code>aud</code></td><td>audience: cấp cho app nào</td><td>Thẻ của app khác dùng được ở đây</td></tr>
+<tr><td><code>exp</code></td><td>expiry: hết hạn lúc nào</td><td>Thẻ bị lộ dùng được mãi</td></tr>
+<tr><td><code>iat</code></td><td>issued at: cấp lúc nào</td><td>Không nhận ra thẻ quá cũ</td></tr>
+<tr><td><code>nonce</code></td><td>số dùng một lần của phiên này</td><td>Thẻ của phiên trước bị dùng lại</td></tr></table></div>
+<p>Giờ trong token là số giây tính từ 01/01/1970, nên bạn thấy những số như <code>1797949709</code>.</p>
+<h3>Đừng nhận người bằng email</h3>
+<p>Chuẩn ghi rõ: chỉ cặp (<code>iss</code>, <code>sub</code>) là định danh ổn định. Email có thể đổi, có thể chưa xác minh. Năm 2023, lỗi <b>nOAuth</b> xảy ra đúng vì nhiều app nhận người qua email: kẻ gian đặt email tài khoản của mình trùng với nạn nhân rồi đăng nhập vào.</p>
+<div data-q="4b"></div>
+<div data-q="4c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Mười bước đăng nhập">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> kể mười bước theo thứ tự, và nói vì sao cần từng bước. Đây là xương sống của bài thuyết trình.</p></div>
+<div data-q="5a"></div>
+<h3>Mười bước và lý do</h3>
+<ol class="buoc" id="muoi"></ol>
+<p>Luồng này có tên <b>Authorization Code Flow kèm PKCE</b>. Có hai luồng khác là Implicit (trả token thẳng qua trình duyệt, nay nên tránh) và Hybrid (lai hai kiểu, hiếm dùng).</p>
+<details data-khung="thuat_toan.html#luong"><summary>Xem mười bước chạy với giá trị thật</summary></details>
+<h3>Xếp lại theo trí nhớ</h3>
+<p>Đừng nhìn lên danh sách. Bấm các bước theo đúng thứ tự.</p>
+<div class="o" id="xep"></div>
+<h3>Ba số ngẫu nhiên hay bị lẫn</h3>
+<div class="scroll"><table><tr><th></th><th>Ai kiểm tra</th><th>Ở bước</th><th>Chặn điều gì</th></tr>
+<tr><td><code>state</code></td><td>Ứng dụng</td><td>5</td><td>Bị ép hoàn tất phiên đăng nhập của kẻ gian (CSRF)</td></tr>
+<tr><td><code>code_verifier</code></td><td>IdP</td><td>7</td><td>Kẻ trộm đem code đi đổi token</td></tr>
+<tr><td><code>nonce</code></td><td>Ứng dụng</td><td>9</td><td>Dùng lại ID Token của phiên khác</td></tr></table></div>
+<p>Mẹo nhớ: <code>state</code> đi theo <b>chuyến về</b>, <code>nonce</code> nằm <b>trong thẻ</b>, <code>verifier</code> <b>giữ kín</b> đến phút cuối.</p>
+<div data-q="5b"></div>
+<div data-q="5c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="SHA-256: dấu vân tay của dữ liệu">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> nêu bốn tính chất của hàm băm và phân biệt băm với mã hóa.</p></div>
+<div data-q="6a"></div>
+<h3>Tự thử</h3>
+<p>Gõ gì vào cũng ra đúng 256 bit, tức 32 byte. Sửa một chữ ở ô thứ hai rồi đếm số ô đỏ.</p>
+<div class="o"><label for="ba" style="margin-top:0">Nội dung thứ nhất</label><input id="ba" value="sub=an" autocomplete="off" spellcheck="false"><p class="m" id="ha" style="margin-top:6px"></p>
+<label for="bb">Nội dung thứ hai</label><input id="bb" value="sub=am" autocomplete="off" spellcheck="false"><p class="m" id="hb" style="margin-top:6px"></p>
+<div class="bit rong" id="luoi" role="img" aria-label="256 ô, ô đỏ là bit khác nhau"></div><p id="khac" class="ket" aria-live="polite"></p></div>
+<h3>Bốn tính chất</h3>
+<ol><li>Cùng đầu vào thì luôn cùng đầu ra.</li><li><b>Một chiều:</b> cầm bản băm không tính ngược ra nội dung được.</li><li><b>Chống va chạm:</b> trên thực tế không tìm được hai nội dung có cùng bản băm.</li><li><b>Tuyết lở:</b> đổi một chữ thì khoảng một nửa số bit đổi. Không thể dò dần theo kiểu “gần đúng rồi”.</li></ol>
+<h3>Bên trong làm gì</h3>
+<p>Thêm đệm cho đủ bội số của 512 bit, cắt thành khối 512 bit. Mỗi khối chạy <b>64 vòng</b>, vòng nào cũng xoay bit, XOR, AND và cộng trên 8 ô nhớ 32 bit. Hết khối cuối, ghép 8 ô lại: 8 × 32 = 256 bit. Bị hỏi sâu thì nói được chừng này là đủ.</p>
+<h3>Băm khác mã hóa</h3>
+<p>Mã hóa có khóa, có khóa là mở lại được. Băm không có khóa và không có đường về.</p>
+<h3>Dùng ở đâu trong đồ án</h3>
+<ul><li>PKCE: băm bí mật trước khi gửi (bài 7).</li><li>RS256: băm nội dung token trước khi ký (bài 8 và 9).</li><li>Mật khẩu: IdP lưu bản băm. Riêng chỗ này dùng <b>PBKDF2</b>, băm lặp 600.000 vòng kèm muối ngẫu nhiên, cố tình chậm để kẻ trộm được dữ liệu cũng dò rất lâu.</li></ul>
+<div data-q="6b"></div>
+<div data-q="6c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="PKCE: trộm được code cũng vô dụng">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> đóng vai kẻ trộm, thua, và giải thích được vì sao mình thua.</p></div>
+<div data-q="7a"></div>
+<h3>Vấn đề</h3>
+<p>Ở bước 5, <code>code</code> quay về ShopVui qua thanh địa chỉ. Trên điện thoại, một app độc có thể hứng được nó. Ai cầm code là đổi được token, nếu không có gì chặn.</p>
+<h3>Ý tưởng</h3>
+<p>Bạn gửi đồ ở quầy và để lại <b>ảnh chụp chiếc chìa khóa</b>. Lúc nhận lại, bạn phải đưa <b>chìa thật</b>. Người nhìn trộm được tấm ảnh không có chìa.</p>
+<ul><li>Chìa thật là <code>code_verifier</code>: 32 byte ngẫu nhiên, ứng dụng giữ kín.</li><li>Tấm ảnh là <code>code_challenge</code>: bản băm SHA-256 của chìa, gửi đi từ bước 2.</li><li>Bước 6 ứng dụng nộp chìa thật. Bước 7 IdP băm lại, so với tấm ảnh đang giữ.</li></ul>
+<h3>Bạn là kẻ trộm</h3>
+<div class="o"><p>Bạn đọc trộm được hai thứ này trên thanh địa chỉ của nạn nhân:</p>
+<p class="m">code = <span id="pc"></span><br>code_challenge = <span id="pch"></span></p>
+<label for="pv">Điền code_verifier để đổi lấy token</label><input id="pv" class="m" autocomplete="off" spellcheck="false" placeholder="đoán đi">
+<div class="hang"><button class="b main" id="pgui">Gửi đến IdP</button><button class="b" id="pthu">Thử nộp luôn code_challenge</button><button class="b" id="pthat">Xem ứng dụng thật nộp gì</button></div>
+<p class="m" id="ptinh"></p><p class="ket" id="pkq" aria-live="polite" hidden></p></div>
+<p>Muốn thắng, bạn phải tính ngược SHA-256 hoặc đoán trúng một trong 2²⁵⁶ khả năng. Cả hai đều không làm nổi.</p>
+<p>Tên đầy đủ là <i>Proof Key for Code Exchange</i>, đọc là “pixy”, chuẩn RFC 7636.</p>
+<details data-khung="thuat_toan.html#pkce"><summary>Xem từng bit khác nhau</summary></details>
+<h3>PKCE không làm được gì</h3>
+<p>Nó không chứng minh ứng dụng là thật. App giả tự mở phiên của nó thì vẫn có verifier của nó. Việc đó do <code>redirect_uri</code> và <code>client_secret</code> lo.</p>
+<div data-q="7b"></div>
+<div data-q="7c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="RSA: tự tay ký bằng số nhỏ">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> tạo khóa, ký và kiểm tra chữ ký bằng giấy bút. Làm được bài này thì phần mật mã không còn đáng sợ.</p></div>
+<div data-q="8a"></div>
+<h3>Một phép tính cần nhớ: mod</h3>
+<p><code>a mod n</code> là số dư khi chia a cho n. Bây giờ 10 giờ, cộng thêm 5 tiếng, đồng hồ kim chỉ 3, vì 15 mod 12 = 3. Hết.</p>
+<h3>Tạo khóa</h3>
+<div class="scroll"><table><tr><th>Bước</th><th>Tính</th><th>Ra</th></tr>
+<tr><td>Chọn hai số nguyên tố</td><td>p = 3, q = 11</td><td></td></tr>
+<tr><td>n = p × q</td><td>3 × 11</td><td><b>33</b></td></tr>
+<tr><td>φ = (p − 1)(q − 1)</td><td>2 × 10</td><td><b>20</b></td></tr>
+<tr><td>Chọn e không có ước chung với φ</td><td></td><td><b>3</b></td></tr>
+<tr><td>Tìm d để e × d chia φ dư 1</td><td>3 × 7 = 21 = 20 + 1</td><td><b>7</b></td></tr></table></div>
+<p>(33, 3) là <b>khóa công khai</b>, đưa cho mọi người. 7 là <b>khóa bí mật</b>, chỉ IdP giữ.</p>
+<h3>Ký</h3>
+<p>Nội dung băm ra, thu nhỏ còn h = 4. Chữ ký là <b>s = h<sup>d</sup> mod n</b> = 4<sup>7</sup> mod 33. Tính nhanh bằng cách bình phương liên tiếp và lấy dư ngay:</p>
+<pre class="o">4¹ = 4
+4² = 16
+4⁴ = 16 × 16 = 256,  256 mod 33 = 25
+4⁷ = 4⁴ × 4² × 4¹ = 25 × 16 × 4 = 1600,  1600 mod 33 = 16   (33 × 48 = 1584)
+
+chữ ký s = 16</pre>
+<h3>Kiểm tra</h3>
+<p>Ứng dụng chỉ có khóa công khai. Nó tính <b>s<sup>e</sup> mod n</b> = 16<sup>3</sup> mod 33 = 4096 mod 33 = <b>4</b>. Rồi tự băm nội dung nhận được: cũng ra 4. Bằng nhau, chữ ký đúng.</p>
+<p>Kẻ gian sửa nội dung, bản băm thành 5. Chữ ký vẫn mở ra 4. 4 ≠ 5, từ chối. Muốn ký lại cho đúng thì cần d, mà kẻ gian không có.</p>
+<h3>Đến lượt bạn</h3>
+<p>Lấy giấy bút. Điền từng ô, sai thì có gợi ý.</p>
+<div class="o" id="rsa"></div>
+<h3>Vì sao kẻ gian không tự tính ra d?</h3>
+<p>Muốn có d phải biết φ, muốn biết φ phải tách n thành p × q. Với 33 thì nhẩm ra ngay. Với n thật dài 2048 bit, tức <b>617 chữ số</b>, chưa ai công bố cách làm nổi bằng máy tính hiện nay.</p>
+<details><summary>Vì sao s^e lại quay về đúng h? (đọc thêm)</summary><p>Vì s<sup>e</sup> = h<sup>d × e</sup>, mà d × e = 1 + k × φ. Định lý Euler nói h<sup>φ</sup> chia n dư 1 (khi h và n nguyên tố cùng nhau). Vậy h<sup>1 + kφ</sup> = h × 1 = h. Đó là lý do phải chọn d để e × d chia φ dư 1.</p></details>
+<details data-khung="thuat_toan.html#rsa"><summary>Xem bảng tính với các bộ số khác</summary></details>
+<div data-q="8b"></div>
+<div data-q="8c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="RS256 thật và sáu cửa kiểm tra">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> cầm một token giả, chỉ đúng cửa nào chặn nó.</p></div>
+<div data-q="9a"></div>
+<h3>Từ số nhỏ lên RS256</h3>
+<p><b>RS256 = RSA + SHA-256.</b> Phép tính y hệt bài 8, thêm ba chuyện:</p>
+<ol><li>Số dài 2048 bit. e thường là 65537, dạng nhị phân chỉ có hai bit 1 nên kiểm tra rất nhanh.</li><li>Băm <code>header.payload</code> bằng SHA-256 trước, vì RSA chỉ xử lý được số nhỏ hơn n.</li><li>Bản băm chỉ có 32 byte nên được <b>đệm</b> (PKCS#1 v1.5) cho đủ 256 byte: <code>00 01 FF…FF 00 | tên SHA-256 | bản băm</code>. Kiểm tra đệm cẩu thả từng tạo ra lỗ hổng giả chữ ký.</li></ol>
+<h3>Lấy khóa công khai ở đâu</h3>
+<p>IdP công bố ở địa chỉ <code>/jwks</code>, tải qua HTTPS. Header của token có <code>kid</code>, cho biết dùng khóa nào. Nhờ vậy IdP thay khóa định kỳ mà không phải báo từng ứng dụng. Địa chỉ <code>/jwks</code> thì tìm trong tệp cấu hình <code>/.well-known/openid-configuration</code>, gọi là <b>Discovery</b>.</p>
+<h3>Chữ ký đúng vẫn chưa đủ</h3>
+<p>Ứng dụng kiểm tra lần lượt sáu cửa, trượt cửa nào dừng ở đó: <b>alg</b>, <b>chữ ký</b>, <b>iss</b>, <b>aud</b>, <b>exp</b>, <b>nonce</b>.</p>
+<h3>Bạn gác cổng ShopVui</h3>
+<p>ShopVui tin IdP <code>idp.localhost:9000</code>, có mã là <code>shopvui</code>, phiên này gửi nonce <code>A7</code>, bây giờ 10:00. Mỗi token dưới đây bị cửa nào chặn <b>đầu tiên</b>?</p>
+<div data-pl="cua"></div>
+<h3>Cái bẫy HS256</h3>
+<p>RS256 dùng một cặp khóa. <b>HS256</b> dùng <i>một</i> khóa chung cho cả ký lẫn kiểm tra. Kẻ gian lấy khóa công khai của IdP, thứ ai cũng tải được, làm khóa chung rồi ký HS256. Ứng dụng nào tin chữ <code>alg</code> ghi trên token sẽ lấy chính khóa công khai đó ra kiểm tra, và thấy đúng. Cách chặn: chốt sẵn “chỉ nhận RS256”, mặc token khai gì.</p>
+<details data-khung="thuat_toan.html#token"><summary>Xem sáu cửa chạy với token RSA 2048 bit thật</summary></details>
+<div data-q="9b"></div>
+<div data-q="9c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="SSO, đăng xuất và đường đi của bí mật">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> chỉ ra SSO nằm ở cookie nào, và kể từng bí mật được bảo vệ bằng gì.</p></div>
+<div data-q="10a"></div>
+<h3>SSO: đăng nhập một lần</h3>
+<p>Bạn đã đăng nhập ShopVui. Bấm “Tiếp” và nhìn lọ cookie của IdP.</p>
+<div data-di="sso"></div>
+<h3>Đăng xuất khó hơn đăng nhập</h3>
+<p>Có nhiều phiên cùng lúc: một ở IdP, một ở mỗi ứng dụng. Xóa cái này không xóa cái kia. OIDC có chuẩn riêng để báo nhau, đáng nhớ nhất là <b>Back-Channel Logout</b>: IdP gọi thẳng máy chủ từng ứng dụng, không phụ thuộc trình duyệt còn mở hay không.</p>
+<h3>Từng bí mật được bảo vệ bằng gì</h3>
+<div class="scroll"><table><tr><th>Thứ cần giữ</th><th>Đi đường nào</th><th>Bảo vệ bằng</th></tr>
+<tr><td>Mật khẩu</td><td>Trình duyệt đến IdP</td><td>TLS. IdP chỉ lưu bản băm PBKDF2 có muối</td></tr>
+<tr><td><code>code</code></td><td>Qua thanh địa chỉ</td><td>PKCE, sống 60 giây, dùng một lần</td></tr>
+<tr><td><code>code_verifier</code>, <code>client_secret</code></td><td>Kênh sau</td><td>TLS, trình duyệt không thấy</td></tr>
+<tr><td>ID Token</td><td>Kênh sau</td><td>TLS và chữ ký RS256</td></tr>
+<tr><td>Khóa bí mật d</td><td>Không đi đâu cả</td><td>Nằm yên ở IdP</td></tr></table></div>
+<h3>TLS làm ba việc</h3>
+<ol><li><b>Thỏa thuận khóa (ECDHE):</b> hai bên trao đổi giá trị công khai, mỗi bên tự tính ra cùng một khóa. Khóa đó không hề đi qua mạng.</li><li><b>Chứng chỉ:</b> chứng minh máy chủ đúng là chủ tên miền.</li><li><b>Mã hóa (AES-GCM):</b> che dữ liệu và phát hiện nếu bị sửa.</li></ol>
+<p>Có TLS rồi sao còn ký token? TLS chỉ bảo vệ <i>trên đường đi</i>. Chữ ký <i>đi theo token</i>, lúc nào kiểm tra cũng được. Muốn giấu cả nội dung token thì ký xong mã hóa thêm bằng JWE, phần này tùy chọn.</p>
+<h3>Refresh token</h3>
+<p>Access Token sống ngắn. Refresh token dùng để xin cái mới mà không bắt đăng nhập lại. Nó sống lâu nên chỉ để ở máy chủ, và đổi mới sau mỗi lần dùng. Demo không cài phần này.</p>
+<div data-q="10b"></div>
+<div data-q="10c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Kẻ gian, sự cố thật và giới hạn">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> nối từng kiểu tấn công với thứ chặn nó, và nói thẳng OIDC không chống được gì.</p></div>
+<div data-q="11a"></div>
+<h3>CSRF đăng nhập, kiểu khó hiểu nhất</h3>
+<p>Kẻ gian đăng nhập ShopVui bằng tài khoản <i>của hắn</i>, dừng lại ngay trước bước cuối và giữ đường link <code>/callback?code=…</code>. Hắn dụ bạn bấm link đó. Bạn vào ShopVui mà không biết đang ở trong tài khoản của hắn, rồi lưu thẻ ngân hàng vào đấy.</p>
+<p><code>state</code> chặn được, vì trình duyệt của bạn không hề bắt đầu phiên đó nên không có <code>state</code> khớp.</p>
+<h3>Chọn cách chặn</h3>
+<div data-pl="chan"></div>
+<h3>Ba sự cố có thật</h3>
+<ul><li><b>Sign in with Apple, 2020.</b> Máy chủ Apple không kiểm tra người xin token có đúng là người đã đăng nhập, nên cấp token có chữ ký thật cho email của nạn nhân. Apple thưởng 100.000 USD cho người báo lỗi. Bài học: chữ ký chỉ chứng minh “IdP đã ký”, không chứng minh “IdP đã kiểm tra đúng”.</li>
+<li><b>nOAuth, 2023.</b> Nhiều app nhận người dùng qua email. Năm 2025, Semperis thử hơn 100 ứng dụng và thấy gần 10% vẫn mắc. Bài học: dùng (<code>iss</code>, <code>sub</code>).</li>
+<li><b>Lỗi thư viện JWT.</b> Một số thư viện chấp nhận <code>alg: none</code> hoặc nhầm RS256 với HS256. Bài học: không để dữ liệu người ngoài gửi quyết định cách kiểm tra chính nó.</li></ul>
+<h3>Giới hạn, nói thẳng</h3>
+<ul><li>Không chặn được trang IdP giả lừa nhập mật khẩu. Cần passkey hoặc xác thực hai lớp.</li><li>IdP sập thì không ai đăng nhập mới được. Mất tài khoản IdP là mất nhiều app.</li><li>IdP biết bạn dùng app nào, lúc nào.</li><li>Bỏ sót một bước kiểm tra là đủ thành lỗ hổng.</li><li>Máy tính lượng tử đủ lớn sẽ phá được RSA.</li></ul>
+<h3>So với SAML và Kerberos</h3>
+<div class="scroll"><table><tr><th></th><th>OpenID Connect</th><th>SAML 2.0</th><th>Kerberos</th></tr>
+<tr><td>Định dạng</td><td>JSON (JWT)</td><td>XML</td><td>Vé nhị phân</td></tr>
+<tr><td>Mật mã chính</td><td>Chữ ký số</td><td>Chữ ký XML</td><td>Khóa đối xứng</td></tr>
+<tr><td>Hợp với</td><td>Web, di động, API</td><td>Web doanh nghiệp</td><td>Mạng nội bộ</td></tr></table></div>
+<p>Điểm chung: cả ba đều nhờ một bên thứ ba đáng tin và đều làm được SSO.</p>
+<div data-q="11b"></div>
+<div data-q="11c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Đọc mã Java của demo">
+<div class="muctieu"><p><b>Học xong bạn làm được:</b> mở đúng file, chỉ đúng dòng và nói dòng đó làm gì. Vấn đáp mã nguồn hỏi đúng chỗ này.</p></div>
+<div data-q="12a"></div>
+<h3>Đọc theo thứ tự này</h3>
+<ol><li><code>MatMa.java</code>: băm, tạo khóa, ký, kiểm tra. Đây là bài 6, 7, 8.</li><li><code>UngDung.java</code>: ShopVui và PhimHay, chung một lớp. Đây là bước 1, 2, 5, 6, 9, 10.</li><li><code>IdP.java</code>: bước 3, 4, 5, 7, 8.</li><li><code>TanCong.java</code>: 11 kiểu tấn công. Chỉ cần biết kiểu nào bị cửa nào chặn.</li></ol>
+<h3>Java tối thiểu để đọc được</h3>
+<ul><li><code>Map</code>: bảng tra “tên → giá trị”. <code>claims.get("iss")</code> lấy giá trị tên <code>iss</code>.</li><li><code>byte[]</code>: dãy byte. Mật mã làm việc trên byte.</li><li><code>BigInteger</code>: số nguyên dài tùy ý, vì <code>long</code> chỉ có 64 bit còn khóa dài 2048 bit.</li><li><code>throw new …Exception("…")</code>: dừng ngay và báo lỗi.</li></ul>
+<h3>Bấm từng dòng để xem giải thích</h3>
+<p>Tự đoán trước, rồi mới bấm.</p>
+<div id="ma"></div>
+<h3>Thực hành trên máy</h3>
+<p>Phần này không đọc suông được. Mở cửa sổ dòng lệnh ở thư mục <code>demo</code> và làm từng việc:</p>
+<div class="viec" id="viec"></div>
+<div data-q="12b"></div>
+<div data-q="12c"></div>
+<div data-noi></div>
+</section>
+
+<section data-bai="Thi thử vấn đáp">
+<div class="muctieu"><p><b>Cách luyện:</b> đọc câu hỏi, trả lời <b>thành tiếng</b>, rồi mới mở đáp án. Câu nói trôi chảy rồi thì được nghỉ, câu còn vấp sẽ quay lại.</p></div>
+<div class="hang" id="loc"></div>
+<div class="do" id="do"></div><p id="dem"></p>
+<div class="the2"><h3 id="cau"></h3><div id="dap" hidden></div></div>
+<div class="hang" id="nut"></div>
+<h3>Nhờ chấm phần nói lại</h3>
+<p>Nút này chép mọi đoạn bạn đã viết ở cuối các bài. Dán vào cuộc trò chuyện với Claude và nhờ chấm từng đoạn: chỗ nào sai, chỗ nào thiếu.</p>
+<div class="hang"><button class="b" id="chep">Chép bài của tôi</button><span id="chepBao" aria-live="polite"></span></div>
+<textarea id="chepO" hidden readonly aria-label="Bài đã viết"></textarea>
+</section>
+
+<div class="cuoi" id="cuoi"></div>
+</main></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tron=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ===== SHA-256: cùng cách viết với thuat_toan.html ===== */
+const enc=s=>new TextEncoder().encode(s),primes=[];for(let n=2;primes.length<64;n++)if(primes.every(p=>n%p))primes.push(n);
+const root=(n,k)=>{let lo=0n,hi=1n<<80n;while(lo<hi){const m=(lo+hi+1n)>>1n;if(m**k<=n)lo=m;else hi=m-1n}return lo};
+const H0=primes.slice(0,8).map(p=>Number(root(BigInt(p)<<64n,2n)&0xffffffffn)),K=primes.map(p=>Number(root(BigInt(p)<<96n,3n)&0xffffffffn));
+function sha256(b){
+  const L=b.length,N=((L+8>>6)+1)*64,d=new Uint8Array(N);d.set(b);d[L]=0x80;
+  const v=new DataView(d.buffer);v.setUint32(N-8,Math.floor(L/2**29));v.setUint32(N-4,L*8>>>0);
+  const h=[...H0],w=new Uint32Array(64),r=(x,n)=>x>>>n|x<<32-n;
+  for(let o=0;o<N;o+=64){
+    for(let i=0;i<64;i++)w[i]=i<16?v.getUint32(o+i*4):(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+w[i-16];
+    let [a,q,c,e,f,g,j,k]=h;
+    for(let i=0;i<64;i++){const t1=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&j)+K[i]+w[i]|0,t2=(r(a,2)^r(a,13)^r(a,22))+(a&q^a&c^q&c)|0;k=j;j=g;g=f;f=e+t1|0;e=c;c=q;q=a;a=t1+t2|0}
+    [a,q,c,e,f,g,j,k].forEach((x,i)=>h[i]=h[i]+x>>>0);
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);h.forEach((x,i)=>ov.setUint32(i*4,x));return out;
+}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const challenge=v=>b64u(sha256(enc(v))),bits=b=>[...b].flatMap(x=>[7,6,5,4,3,2,1,0].map(i=>x>>i&1));
+const powmod=(b,e,n)=>{let r=1;b%=n;for(;e;e>>=1){if(e&1)r=r*b%n;b=b*b%n}return r};
+
+/* ===== Tiến độ, lưu trong trình duyệt ===== */
+const KHO='hoc-oidc';let L={q:{},noi:{},y:{},mo:{},viec:{},thi:{}};
+try{Object.assign(L,JSON.parse(localStorage.getItem(KHO)||'{}'))}catch{}
+const luu=()=>{try{localStorage.setItem(KHO,JSON.stringify(L))}catch{}};
+
+/* ===== Câu hỏi: [lựa chọn, đúng?, phản hồi] ===== */
+const Q={
+'1a':['Bạn bấm “Đăng nhập bằng Google” ở ShopVui. ShopVui có biết mật khẩu Google của bạn không?',[['Có, nhưng ShopVui hứa không lưu lại',0,'Nếu có thì chỉ cần ShopVui bị trộm dữ liệu là mất luôn tài khoản Google. Đọc tiếp để xem người ta tránh thế nào.'],['Không, ShopVui chỉ nhận một lời xác nhận',1,'Đúng. Bạn gõ mật khẩu ở trang của Google. ShopVui chỉ nhận lời xác nhận “đúng là người này”.'],['Có, nhưng mật khẩu đã được mã hóa',0,'Dù mã hóa thì ShopVui cũng không cần cầm nó. Có cách không cần đưa mật khẩu chút nào.']]],
+'1b':['Trong demo, bạn gõ matkhau123 ở máy chủ nào?',[['IdP',1,'Đúng. Khi demo, chỉ vào thanh địa chỉ để thầy thấy nó đã đổi sang idp.localhost:9000.'],['ShopVui',0,'ShopVui không có ô mật khẩu. Nó đưa bạn sang nơi giữ tài khoản.'],['Cả hai',0,'Nếu hai nơi cùng thấy mật khẩu thì mất hết ý nghĩa. Chỉ một nơi giữ tài khoản.']]],
+'1c':['Thầy hỏi: “OpenID Connect là thuật toán gì?” Bạn trả lời:',[['Thuật toán mã hóa mật khẩu người dùng',0,'OIDC không mã hóa mật khẩu. Nó quy định các bên trao đổi ra sao.'],['Thuật toán chữ ký số dùng khóa RSA',0,'Chữ ký RSA (RS256) là một phần nằm bên trong. Bản thân OIDC rộng hơn.'],['Nó là giao thức, bên trong có dùng thuật toán',1,'Đúng. Câu hỏi này là bẫy. Kể thêm được SHA-256, PKCE và RS256 thì càng tốt.']]],
+'2a':['ShopVui muốn đưa bạn sang trang của IdP. Nó làm bằng cách nào?',[['Trả lời trình duyệt: hãy đi sang địa chỉ này',1,'Đúng, đó là chuyển hướng, mã 302. Trình duyệt tự đi.'],['Mở trang IdP bên trong trang ShopVui',0,'Làm vậy bạn không thấy địa chỉ thật của trang đang nhận mật khẩu. OIDC chuyển hẳn sang trang IdP.'],['Tải trang IdP về rồi hiện lại cho bạn',0,'Nếu thế thì mật khẩu bạn gõ sẽ đi qua ShopVui, đúng điều cần tránh.']]],
+'2b':['Cookie do IdP đặt có được trình duyệt gửi cho ShopVui không?',[['Có, trình duyệt gửi mọi cookie cho mọi trang',0,'Nếu vậy thì trang nào cũng chiếm được phiên của trang khác. Cookie chỉ quay về trang đã đặt nó.'],['Không, cookie của trang nào chỉ gửi về trang đó',1,'Đúng. Nhớ kỹ điểm này, bài 10 về SSO dựa hoàn toàn vào nó.'],['Có, vì ShopVui đã đăng ký với IdP',0,'Đăng ký chỉ để IdP biết ứng dụng. Trình duyệt vẫn giữ cookie riêng cho từng trang.']]],
+'2c':['Thứ nào nên đi kênh sau?',[['Mã dùng một lần, hết hạn sau 60 giây',0,'Thứ này lộ ra cũng ít hại nên đi kênh trước được. Bài 7 sẽ làm cho nó vô hại hẳn.'],['Token cho biết người dùng là ai',1,'Đúng. Thứ quý đi kênh sau, trình duyệt không thấy.'],['Tên ứng dụng đang xin đăng nhập',0,'Đây là thông tin công khai, đi đường nào cũng được.']]],
+'3a':['Bạn cầm chìa khóa phòng 305 của khách sạn. Người lạ nhìn chiếc chìa có biết bạn là ai không?',[['Có, vì khách sạn đã ghi tên lúc nhận phòng',0,'Tên nằm trong sổ khách sạn, không nằm trên chìa. Ai nhặt được chìa cũng mở được phòng.'],['Không, chìa chỉ cho biết mở được phòng nào',1,'Đúng. Nhớ hình ảnh này: chìa khóa là Access Token.']]],
+'3b':['Vì sao không dùng Access Token để đăng nhập?',[['Vì Access Token không được mã hóa trên đường đi',0,'Trên đường đi đã có TLS lo. Vấn đề nằm ở chỗ token không nói gì về người nhận.'],['Vì nó không ghi cấp cho ứng dụng nào',1,'Đúng. App xấu có thể đem token của bạn sang ShopVui. ID Token có trường aud để chặn.'],['Vì Access Token sống quá ngắn, chưa kịp dùng',0,'Sống ngắn là điều tốt cho bảo mật, không phải lý do ở đây.']]],
+'3c':['Dấu hiệu nào biến một yêu cầu OAuth 2.0 thành yêu cầu OpenID Connect?',[['Có scope openid',1,'Đúng. Thấy scope=openid, IdP hiểu ứng dụng muốn có ID Token.'],['Có client_id',0,'OAuth 2.0 thường cũng có client_id.'],['Có redirect_uri',0,'OAuth 2.0 thường cũng có redirect_uri.']]],
+'4a':['ID Token đi trên mạng trông như eyJhbGciOi… Người cầm được nó có đọc được tên bạn bên trong không?',[['Đọc được, chuỗi đó chỉ là cách viết khác',1,'Đúng. Bạn sẽ tự kiểm chứng ngay dưới đây.'],['Không, vì nội dung đã được mã hóa',0,'Trông giống mã hóa nhưng không phải. Làm thử ở dưới rồi bạn sẽ thấy.'],['Chỉ đọc được nếu có khóa công khai',0,'Khóa công khai dùng để kiểm tra chữ ký. Đọc nội dung thì không cần khóa nào.']]],
+'4b':['ShopVui nhận token: iss đúng, chữ ký đúng, còn hạn, aud = "phimhay". Làm gì?',[['Cho vào, vì chữ ký đúng là thẻ thật',0,'Thẻ thật, nhưng cấp cho PhimHay. Nhận nó là lặp lại đúng lỗ hổng ở bài 3.'],['Từ chối, vì thẻ này cấp cho ứng dụng khác',1,'Đúng. Đây là cửa aud, bạn sẽ gặp lại ở bài 9.'],['Hỏi lại mật khẩu của người dùng',0,'ShopVui không bao giờ hỏi mật khẩu. Token sai thì từ chối.']]],
+'4c':['Lưu người dùng vào cơ sở dữ liệu, bạn dùng gì làm khóa?',[['email, vì mỗi người một email',0,'Email đổi được và có thể chưa xác minh. Lỗi nOAuth xảy ra đúng vì chỗ này.'],['Cặp iss và sub',1,'Đúng. sub chỉ duy nhất trong một IdP, nên phải đi cùng iss.'],['name, vì token luôn có sẵn tên',0,'Tên trùng nhau là chuyện thường.']]],
+'5a':['IdP kiểm tra mật khẩu xong. Sao nó không đưa luôn ID Token qua trình duyệt cho nhanh?',[['Vì trình duyệt không đọc được định dạng JWT',0,'Đọc được, bài 4 bạn vừa đọc xong.'],['Vì đường qua trình duyệt dễ lộ',1,'Đúng. Nên IdP đưa một mã dùng một lần, còn token thật đi kênh sau.'],['Vì IdP chưa kịp ký token',0,'Ký mất vài phần nghìn giây. Lý do là an toàn, không phải tốc độ.']]],
+'5b':['Ai kiểm tra code_verifier, và ở bước nào?',[['Ứng dụng, bước 5',0,'Bước 5 ứng dụng kiểm tra state. Verifier là bí mật của chính ứng dụng, nó cần chứng minh cho bên kia.'],['Ứng dụng, bước 9',0,'Bước 9 ứng dụng kiểm tra ID Token, trong đó có nonce.'],['IdP, bước 7',1,'Đúng. IdP băm lại verifier rồi so với bản băm đã nhận ở bước 3.']]],
+'5c':['state và nonce đều do ứng dụng sinh ra. Khác nhau ở đâu?',[['state về trên thanh địa chỉ, nonce nằm trong ID Token',1,'Đúng. Vì vậy một cái bảo vệ chuyến về, một cái bảo vệ tấm thẻ.'],['state dài hơn nonce',0,'Độ dài không quan trọng, trong demo cả hai đều 16 byte.'],['state do IdP kiểm tra, nonce do ứng dụng kiểm tra',0,'Cả hai đều do ứng dụng kiểm tra. IdP chỉ trả lại nguyên vẹn.']]],
+'6a':['Đổi đúng một chữ trong một văn bản dài 10 trang. Bản băm SHA-256 của nó thay đổi thế nào?',[['Đổi một chút ở gần chỗ tương ứng',0,'Nếu vậy kẻ gian dò dần được. Thử ngay bên dưới.'],['Đổi khoảng một nửa số bit',1,'Đúng, gọi là hiệu ứng tuyết lở.'],['Dài thêm một chút',0,'Bản băm luôn dài đúng 256 bit, bất kể nội dung dài ngắn.']]],
+'6b':['Bạn nhặt được một bản băm SHA-256. Làm sao lấy lại nội dung gốc?',[['Dùng khóa bí mật để giải mã',0,'Băm không có khóa nào cả.'],['Chạy 64 vòng theo chiều ngược lại',0,'Các phép trộn làm mất thông tin nên không có đường về.'],['Chỉ có cách đoán nội dung rồi băm thử',1,'Đúng. Nội dung ngẫu nhiên 32 byte thì đoán không nổi. Mật khẩu ngắn thì đoán được, nên mới cần PBKDF2.']]],
+'6c':['Sao lưu mật khẩu lại dùng PBKDF2, không dùng thẳng SHA-256?',[['Vì SHA-256 quá nhanh, dò mật khẩu ngắn rất lẹ',1,'Đúng. PBKDF2 lặp 600.000 vòng, mỗi lần đoán tốn công gấp bấy nhiêu.'],['Vì SHA-256 đã bị phá',0,'Chưa ai phá được SHA-256. Vấn đề là mật khẩu người dùng đặt quá dễ đoán.'],['Vì PBKDF2 giải ngược lại được khi quên mật khẩu',0,'Không giải ngược được. Quên mật khẩu thì đặt cái mới.']]],
+'7a':['Kẻ trộm đọc được code trên thanh địa chỉ. Làm sao để hắn cầm code mà không dùng được?',[['Mã hóa code trước khi gửi',0,'Kẻ trộm chỉ việc nộp nguyên cái bản đã mã hóa. Cần thứ hắn không có.'],['Bắt người đổi code nộp thêm một bí mật',1,'Đó là ý tưởng của PKCE. Câu hỏi tiếp theo: làm sao IdP biết bí mật đó đúng?'],['Cho code hết hạn ngay lập tức',0,'Hết hạn ngay thì ứng dụng thật cũng không kịp dùng.']]],
+'7b':['Kẻ trộm đọc được cả code_challenge. Hắn có đổi được token không?',[['Có, vì challenge được tính ra từ verifier',0,'Đúng là tính ra từ verifier, nhưng chỉ đi được một chiều.'],['Không, vì IdP đòi verifier chứ không đòi challenge',1,'Đúng. Từ bản băm không tính ngược ra verifier được.']]],
+'7c':['Ứng dụng đã có client_secret. Có cần PKCE nữa không?',[['Không, client_secret mạnh hơn PKCE',0,'client_secret cố định cho mọi phiên. PKCE tạo bí mật mới cho từng phiên, chặn được cả việc chèn code của người khác.'],['Nên có. Với app di động thì bắt buộc',1,'Đúng. App di động không giấu được client_secret vì ai cũng mở app ra xem được. RFC 9700 khuyến nghị cả app có máy chủ cũng dùng.'],['Chỉ cần khi IdP là Google',0,'Quy định này nằm trong RFC 9700, dành cho mọi nơi.']]],
+'8a':['IdP dùng khóa nào để ký?',[['Khóa công khai, để ai cũng kiểm tra được',0,'Nếu ký bằng khóa công khai thì ai cũng ký được, chữ ký thành vô nghĩa.'],['Khóa bí mật, chỉ IdP có',1,'Đúng. Ký bằng khóa bí mật, kiểm tra bằng khóa công khai.'],['Khóa chung giữa IdP và ShopVui',0,'Đó là HS256, khi ấy ShopVui cũng tự tạo được token. Bài 9 nói kỹ.']]],
+'8b':['Kẻ gian biết n = 33 và e = 3. Hắn tìm d bằng cách nào?',[['Tách 33 = 3 × 11, tính φ = 20, rồi tìm d',1,'Đúng. Với 33 thì dễ. Với số 617 chữ số thì chưa ai làm nổi bước đầu tiên.'],['Tính 33 chia 3 ra 11, vậy d = 11',0,'3 × 11 = 33, chia 20 dư 13, không phải dư 1. d đúng là 7.'],['Không có cách nào cả',0,'Về lý thuyết thì có. An toàn nằm ở chỗ làm không nổi khi số đủ lớn.']]],
+'8c':['Chữ ký s = 16 mở ra 4. ShopVui băm nội dung nhận được, ra 5. Kết luận?',[['Nội dung đã bị sửa, từ chối',1,'Đúng. Bản băm lúc ký là 4, bây giờ là 5, nên nội dung không còn như lúc IdP ký.'],['Chữ ký hết hạn, xin lại token',0,'Hạn dùng nằm ở trường exp, không liên quan phép tính này.'],['Sai số nhỏ, chấp nhận được',0,'Mật mã không có “gần đúng”. Lệch một đơn vị là sai.']]],
+'9a':['Token có chữ ký đúng của IdP. ShopVui cho vào luôn được chưa?',[['Được, chữ ký đúng nghĩa là token thật',0,'Token thật, nhưng có thể cấp cho người khác, app khác, hoặc đã hết hạn.'],['Chưa, còn phải kiểm tra vài thứ nữa',1,'Đúng. Còn iss, aud, exp và nonce.']]],
+'9b':['Vì sao phải băm nội dung trước khi ký?',[['Để giấu nội dung token',0,'Nội dung vẫn nằm nguyên trong payload, ai cũng đọc được.'],['Vì RSA chỉ xử lý được số nhỏ hơn n',1,'Đúng. Nội dung dài bao nhiêu cũng gói về 32 byte. Ngoài ra ký thẳng không băm còn bị ghép chữ ký để giả chữ ký mới.'],['Để chữ ký ngắn hơn',0,'Chữ ký RSA 2048 bit luôn dài 256 byte.']]],
+'9c':['Khóa bí mật của IdP bị lộ. Chuyện gì xảy ra?',[['Kẻ gian đọc được mật khẩu mọi người',0,'Mật khẩu lưu dạng băm và không liên quan khóa ký.'],['Kẻ gian tạo được token cho bất kỳ ai',1,'Đúng, đây là tình huống xấu nhất. IdP phải gỡ khóa khỏi /jwks và thay ngay. Khóa thật thường cất trong thiết bị chuyên dụng (HSM).'],['Chỉ các token đã cấp bị ảnh hưởng',0,'Có khóa là ký được token mới, tên ai cũng được.']]],
+'10a':['Bạn đã đăng nhập ShopVui. Sang PhimHay, bấm đăng nhập là vào thẳng. Vì sao?',[['ShopVui chuyển token của bạn cho PhimHay',0,'Token của ShopVui có aud = shopvui, PhimHay phải từ chối. Hai app không hề nói chuyện với nhau.'],['IdP vẫn nhớ bạn đã đăng nhập',1,'Đúng. Xem IdP nhớ bằng gì ở dưới.'],['Trình duyệt tự điền mật khẩu',0,'Không có ô mật khẩu nào hiện ra cả.']]],
+'10b':['Bấm Thoát ở ShopVui, rồi bấm đăng nhập lại. Trong demo, chuyện gì xảy ra?',[['Phải nhập lại mật khẩu',0,'Thoát ShopVui chỉ xóa phiên của ShopVui. Phiên ở IdP còn nguyên.'],['Vào thẳng, không hỏi mật khẩu',1,'Đúng. Cookie idp_session vẫn còn. Muốn buộc hỏi lại, ứng dụng gửi prompt=login.'],['PhimHay cũng bị thoát theo',0,'Mỗi ứng dụng có phiên riêng.']]],
+'10c':['Đã có TLS rồi, sao còn phải ký ID Token?',[['Vì TLS chỉ bảo vệ trên đường đi',1,'Đúng. Chữ ký đi theo token, đến nơi rồi vẫn kiểm tra được.'],['Vì TLS mã hóa yếu hơn RSA',0,'TLS không yếu. Hai thứ làm hai việc khác nhau.'],['Vì token không đi qua TLS',0,'Có đi qua. Chữ ký là lớp bảo vệ thêm.']]],
+'11a':['Kẻ gian làm một trang giống hệt trang đăng nhập Google và dụ bạn gõ mật khẩu. OIDC có chặn được không?',[['Có, nhờ chữ ký RS256',0,'Chữ ký bảo vệ token. Ở đây bạn tự tay đưa mật khẩu cho kẻ gian, trước khi có token nào.'],['Có, nhờ PKCE',0,'PKCE bảo vệ code. Chuyện này xảy ra trước đó.'],['Không',1,'Đúng, và nên chủ động nói ra khi thuyết trình. Cần passkey hoặc xác thực hai lớp.']]],
+'11b':['Vụ Apple 2020: token giả có chữ ký thật. Lỗi ở đâu?',[['Ở thuật toán RS256',0,'RS256 làm đúng việc: chứng minh Apple đã ký.'],['Ở máy chủ Apple, ký mà không kiểm tra người xin',1,'Đúng. Chữ ký chỉ bảo đảm ai ký, không bảo đảm người ký đã kiểm tra kỹ.'],['Ở chuẩn OpenID Connect',0,'Phân tích sau đó cho thấy lỗi nằm ở cách Apple cài đặt.']]],
+'11c':['Khác biệt mật mã rõ nhất giữa Kerberos và OIDC?',[['Kerberos dùng khóa đối xứng, OIDC dùng chữ ký số',1,'Đúng. Vì vậy Kerberos hợp mạng nội bộ, OIDC hợp với web.'],['Kerberos không có bên thứ ba',0,'Có, đó là KDC. Hai bên giống nhau ở điểm này.'],['OIDC làm được SSO còn Kerberos thì không',0,'Cả hai đều làm được SSO.']]],
+'12a':['ShopVui và PhimHay là hai trang khác nhau. Trong mã nguồn, chúng được viết ở đâu?',[['Hai file riêng, ShopVui.java và PhimHay.java',0,'Không có hai file đó. Thử tìm trong thư mục demo.'],['Cùng một lớp UngDung, khác tên và cổng',1,'Đúng. Hiểu một file là hiểu cả hai.']]],
+'12b':['Dòng nào khiến code chỉ dùng được một lần?',[['codes.remove(f.get("code"))',1,'Đúng. Lấy ra là xóa. Lần hai tìm không thấy.'],['grant.exp() < Web.clock()',0,'Dòng này kiểm tra hết hạn. Trong 60 giây thì vẫn dùng lại được nếu không xóa.'],['MatMa.bangNhau(computed, grant.challenge())',0,'Dòng này là PKCE.']]],
+'12c':['Thầy hỏi: “Java có sẵn hàm ký, sao em tự viết?”',[['Vì hàm có sẵn của Java không an toàn',0,'Ngược lại, sản phẩm thật phải dùng hàm có sẵn.'],['Để thấy phép tính, và đã đối chiếu với hàm có sẵn',1,'Đúng. Nói thêm: chạy java -cp build MatMa sẽ thấy hai chữ ký giống nhau từng byte.'],['Vì Java không có RSA',0,'Có đấy. Nói câu này trước thầy là mất điểm.']]]};
+
+/* ===== Nói lại: [đề, các ý phải có, bài mẫu] ===== */
+const NOI=[
+['Giải thích cho một người bạn không học IT: nút “Đăng nhập bằng Google” hoạt động ra sao?',['Trang web không biết mật khẩu của bạn','Google là nơi kiểm tra mật khẩu','Google gửi lại một lời xác nhận có dấu chống giả','Trang web tin lời xác nhận đó và cho vào'],'Trang bán hàng không hỏi mật khẩu của bạn. Nó đưa bạn sang trang của Google để đăng nhập. Google kiểm tra xong thì đưa cho trang bán hàng một tấm thẻ ghi bạn là ai, có dấu chống giả của Google. Trang bán hàng kiểm tra dấu đó, thấy đúng thì cho bạn vào. Bộ quy tắc để làm việc này gọi là OpenID Connect.'],
+['Kênh trước và kênh sau khác nhau thế nào? Vì sao phải tách ra?',['Kênh trước đi qua trình duyệt','Kênh sau là máy chủ gọi thẳng máy chủ','Kênh trước dễ lộ, ví dụ qua lịch sử hay thanh địa chỉ','Thứ quý đi kênh sau'],'Kênh trước là đường đi qua trình duyệt, dữ liệu nằm trên thanh địa chỉ nên có thể lộ qua lịch sử hoặc tiện ích cài thêm. Kênh sau là máy chủ ứng dụng gọi thẳng máy chủ IdP, trình duyệt không thấy. Vì vậy kênh trước chỉ chở một mã dùng một lần, còn token đi kênh sau.'],
+['OpenID Connect khác OAuth 2.0 thế nào? (trả lời trong một phút)',['OAuth 2.0 lo ủy quyền: được làm gì','OIDC lo xác thực: bạn là ai','OIDC nằm trên OAuth 2.0 và thêm ID Token','Có ví dụ, như chìa khóa phòng và căn cước'],'OAuth 2.0 lo ủy quyền, tức là cho một ứng dụng được làm gì, bằng Access Token. Nó giống chìa khóa phòng: mở được phòng nhưng không ghi tên ai. OpenID Connect nằm trên OAuth 2.0 và thêm phần xác thực, cho ứng dụng biết người dùng là ai, bằng ID Token. ID Token giống căn cước, có ghi cấp cho ứng dụng nào nên không đem sang nơi khác dùng được.'],
+['ID Token gồm những gì? Người khác đọc được không, sửa được không?',['Ba phần: header, payload, chữ ký','Kể được ít nhất iss, sub, aud, exp','Đọc được, vì Base64URL không phải mã hóa','Sửa thì chữ ký sai, bị phát hiện'],'ID Token là một JWT gồm ba phần nối bằng dấu chấm: header ghi thuật toán, payload ghi thông tin như iss là ai cấp, sub là người dùng nào, aud là cấp cho app nào, exp là hết hạn lúc nào, và phần cuối là chữ ký. Ai cầm token cũng đọc được vì nó chỉ viết bằng Base64URL. Nhưng sửa một chữ là chữ ký không còn khớp.'],
+['Kể lại mười bước đăng nhập, từ lúc bấm nút đến lúc vào được.',['Ứng dụng sinh state, nonce, verifier rồi chuyển sang IdP','Người dùng đăng nhập tại IdP','IdP trả code qua trình duyệt, ứng dụng kiểm tra state','Ứng dụng đổi code kèm verifier ở kênh sau, IdP kiểm tra PKCE','IdP ký ID Token, ứng dụng kiểm tra rồi tạo phiên riêng'],'Một, em bấm đăng nhập ở ShopVui. Hai, ShopVui sinh state, nonce, verifier và chuyển trình duyệt sang IdP. Ba, IdP nhận yêu cầu, kiểm tra ứng dụng đã đăng ký. Bốn, em nhập mật khẩu tại IdP. Năm, IdP trả một code dùng một lần qua trình duyệt, ShopVui kiểm tra state. Sáu, ShopVui gửi code và verifier thẳng cho IdP. Bảy, IdP băm verifier và so với bản đã lưu. Tám, IdP ký ID Token và trả về. Chín, ShopVui kiểm tra chữ ký và các trường. Mười, ShopVui tạo phiên riêng, em vào được.'],
+['SHA-256 là gì, khác mã hóa ở đâu, và đồ án dùng nó ở chỗ nào?',['Nội dung dài bao nhiêu cũng ra 256 bit','Một chiều, không tính ngược được','Mã hóa có khóa và mở lại được, băm thì không','Dùng trong PKCE và trước khi ký RS256'],'SHA-256 là hàm băm, nhận nội dung dài bao nhiêu cũng cho ra đúng 256 bit, giống dấu vân tay. Nó một chiều, không tính ngược được, và đổi một chữ là khoảng nửa số bit đổi. Mã hóa thì có khóa và mở lại được. Trong đồ án, nó dùng để tạo code_challenge trong PKCE và để băm nội dung token trước khi ký.'],
+['PKCE giải quyết vấn đề gì, và vì sao kẻ trộm code lại thua?',['Code đi qua trình duyệt nên có thể bị trộm','Ứng dụng gửi trước bản băm, giữ lại bí mật gốc','Lúc đổi token phải nộp bí mật gốc, IdP băm lại để so','Từ bản băm không tính ngược ra bí mật được'],'Code đi qua trình duyệt nên có thể bị trộm. Với PKCE, ứng dụng sinh một bí mật là code_verifier, chỉ gửi trước bản băm của nó. Khi đổi code lấy token, ứng dụng phải nộp verifier. IdP băm lại và so với bản đã lưu. Kẻ trộm có code, có thể có cả bản băm, nhưng không tính ngược ra verifier được nên bị từ chối.'],
+['Với n = 33, e = 3, d = 7, hãy kể cách ký h = 4 và cách kiểm tra chữ ký.',['Ký: 4 mũ 7 chia 33 dư 16','Kiểm tra: 16 mũ 3 chia 33 dư 4','So với bản băm tự tính từ nội dung nhận được','Ký dùng khóa bí mật d, kiểm tra dùng khóa công khai (n, e)'],'IdP có khóa bí mật d = 7. Nó tính 4 mũ 7 chia 33, dư 16, đó là chữ ký. Ứng dụng chỉ có khóa công khai n = 33 và e = 3. Nó tính 16 mũ 3 chia 33, dư 4, rồi tự băm nội dung nhận được. Nếu cũng ra 4 thì chữ ký đúng. Nội dung bị sửa thì bản băm khác 4 nên bị từ chối.'],
+['Chữ ký đúng rồi, sao ứng dụng còn phải kiểm tra aud, exp và nonce?',['Chữ ký chỉ nói token do IdP cấp và chưa bị sửa','aud: token có thể cấp cho ứng dụng khác','exp: token có thể đã cũ','nonce: token có thể của phiên khác'],'Chữ ký chỉ cho biết token do IdP cấp và chưa ai sửa. Token của PhimHay cũng có chữ ký đúng, nên phải xem aud để biết có cấp cho mình không. Token cũ bị lộ cũng có chữ ký đúng, nên phải xem exp. Token của một phiên trước vẫn có thể còn hạn, nên phải xem nonce có khớp phiên này không.'],
+['SSO hoạt động nhờ đâu? Các ứng dụng có dùng chung token không?',['Nhờ cookie phiên tại IdP','Trình duyệt tự gửi cookie đó khi quay lại IdP','Không dùng chung token, mỗi app có ID Token với aud riêng','Đăng xuất một app không xóa phiên ở IdP'],'Khi em đăng nhập lần đầu, IdP đặt một cookie phiên trong trình duyệt. Em mở PhimHay, PhimHay chuyển em sang IdP, trình duyệt gửi kèm cookie đó nên IdP nhận ra em và không hỏi mật khẩu. IdP cấp cho PhimHay một ID Token mới với aud riêng. Các app không chia sẻ token, chúng chỉ cùng tin một IdP. Vì vậy thoát ShopVui thì phiên ở IdP vẫn còn.'],
+['Kể ba kiểu tấn công, thứ chặn chúng, và một điều OIDC không chống được.',['Ít nhất ba cặp tấn công và cách chặn','Mỗi cặp nói rõ kẻ gian làm gì','Nêu trang đăng nhập giả là thứ OIDC không chặn được','Nêu cách bù: passkey hoặc xác thực hai lớp'],'Kẻ trộm lấy code trên đường về thì PKCE chặn, vì hắn không có verifier. Kẻ gian sửa sub thành admin thì chữ ký RS256 chặn. Kẻ gian dụ em bấm link callback của hắn thì state chặn. Còn trang đăng nhập giả thì OIDC không chặn được, vì người dùng tự đưa mật khẩu. Chỗ đó cần passkey hoặc xác thực hai lớp.'],
+['Mở UngDung.java. Hàm verifyIdToken làm gì? Kể theo thứ tự.',['Tách token thành ba phần','Kiểm tra alg đã chốt sẵn là RS256','Lấy khóa công khai theo kid, kiểm tra chữ ký','Kiểm tra iss, aud, exp, nonce','Trượt cửa nào thì throw, dừng ở đó'],'Hàm này nhận token và kiểm tra sáu cửa. Đầu tiên tách token làm ba phần. Cửa một, alg phải là RS256, vì mình không tin điều token tự khai. Cửa hai, tìm khóa công khai theo kid rồi gọi rs256Verify. Tiếp theo so iss với IdP đã cấu hình, aud với mã của ứng dụng, exp với giờ hiện tại, và nonce với giá trị của phiên này. Trượt cửa nào là ném lỗi ngay, không cho đăng nhập.']];
+
+/* ===== Phân loại: lựa chọn chung, từng tình huống một ===== */
+const PL={
+xacthuc:[['Bạn là ai? (xác thực)','Được làm gì? (ủy quyền)'],[
+['Quét vân tay để mở điện thoại',0,'Điện thoại kiểm tra đúng là bạn.'],['Cho app lịch được đọc, không được xóa sự kiện',1,'Đây là giới hạn việc được làm.'],['Nhập mã gửi về số điện thoại',0,'Thêm một bằng chứng cho biết đúng là bạn.'],['Sinh viên xem được điểm nhưng không sửa được',1,'Hệ thống đã biết bạn là ai, giờ xét bạn được làm gì.'],['Trình căn cước ở cổng trường thi',0,'Giám thị cần biết đúng người.']]],
+cua:[['alg','Chữ ký','iss','aud','exp','nonce'],[
+['Kẻ gian lấy token thật, sửa sub thành admin, giữ nguyên chữ ký cũ.',1,'Nội dung đổi thì bản băm đổi, chữ ký cũ không còn khớp.'],
+['Header khai alg = none, phần chữ ký bỏ trống, sub = admin.',0,'Chỉ nhận RS256. Dừng ngay cửa đầu, chưa cần xem chữ ký.'],
+['Token cấp cho PhimHay: alg RS256, chữ ký đúng, iss đúng, aud = phimhay.',3,'Thẻ thật nhưng cấp cho app khác.'],
+['Token của ShopVui, mọi thứ đúng, exp là 9:55.',4,'Bây giờ 10:00, token đã quá hạn 5 phút.'],
+['Token của ShopVui, còn hạn đến 10:03, nonce = B2.',5,'Phiên này gửi A7. B2 là của một phiên khác, có người đang phát lại token.'],
+['Kẻ gian tự tạo cặp khóa RSA, ký token bằng khóa của hắn, ghi kid của IdP.',1,'ShopVui lấy khóa công khai từ IdP, không lấy từ token. Mở ra không khớp.'],
+['Khai alg = HS256, ký bằng khóa công khai của IdP.',0,'Đây là bẫy nhầm thuật toán. Chốt sẵn RS256 là xong.'],
+['Nhà cung cấp dùng chung bộ khóa cho nhiều công ty. Token có chữ ký đúng, nhưng iss là của công ty khác.',2,'Chữ ký đúng vì chung khóa. Chỉ iss cho biết sai nơi cấp.']]],
+chan:[['PKCE','Code dùng một lần','So khớp redirect_uri','state','OIDC không chặn được'],[
+['App độc trên điện thoại hứng được code trên đường về, đem đi đổi token.',0,'Không có verifier thì code vô dụng.'],
+['Kẻ gian tìm thấy một code trong lịch sử trình duyệt. ShopVui đã dùng code này rồi.',1,'IdP lấy ra là xóa, lần hai không còn.'],
+['Kẻ gian sửa link đăng nhập để IdP trả code về trang của hắn.',2,'IdP chỉ trả về đúng địa chỉ đã đăng ký, khác một chữ cũng từ chối.'],
+['Kẻ gian gửi bạn link /callback chứa code của chính hắn.',3,'Trình duyệt bạn không bắt đầu phiên đó nên state không khớp.'],
+['Trang giống hệt Google, bạn gõ mật khẩu vào.',4,'Bạn tự đưa mật khẩu. Cần passkey hoặc xác thực hai lớp.']]]};
+
+/* ===== Đi từng bước: [thanh địa chỉ, lọ cookie, giải thích] ===== */
+const DI={
+web:[
+['shopvui.localhost:9001',{},'Bạn gõ địa chỉ. Trình duyệt gửi yêu cầu, máy chủ ShopVui trả về trang web. Trang có nút đăng nhập, không có ô mật khẩu.'],
+['shopvui.localhost:9001/login',{ShopVui:'app_login = x9…'},'Bạn bấm nút. ShopVui không trả về trang nào. Nó đáp “302, hãy sang idp.localhost:9000/authorize?…” và nhờ trình duyệt giữ một cookie để lát nữa nhận ra bạn.'],
+['idp.localhost:9000/authorize?client_id=shopvui&state=x7…&code_challenge=E9…',{ShopVui:'app_login = x9…'},'Trình duyệt tự đi sang IdP. Nhìn thanh địa chỉ: bạn đã rời ShopVui. Cookie của ShopVui không được gửi cho IdP. Mọi thứ sau dấu ? ai nhìn màn hình cũng thấy, nên chỉ có thứ không cần giấu.'],
+['idp.localhost:9000/login',{ShopVui:'app_login = x9…',IdP:'idp_session = k3…'},'Bạn gõ mật khẩu tại đây. IdP kiểm tra đúng, rồi đặt cookie của riêng nó để nhớ bạn đã đăng nhập.'],
+['shopvui.localhost:9001/callback?code=Zt4…&state=x7…',{ShopVui:'app_login = x9…',IdP:'idp_session = k3…'},'IdP lại đáp 302, đưa bạn về ShopVui kèm một mã tên là code. Trình duyệt gửi lại cookie app_login, nên ShopVui biết vẫn là bạn lúc nãy. Toàn bộ từ đầu đến đây là kênh trước.'],
+['shopvui.localhost:9001/callback?code=Zt4…&state=x7…',{ShopVui:'app_login = x9…',IdP:'idp_session = k3…'},'Thanh địa chỉ đứng yên, nhưng phía sau máy chủ ShopVui đang gọi thẳng máy chủ IdP để đổi code lấy token. Trình duyệt không hay biết gì. Đó là kênh sau.'],
+['shopvui.localhost:9001',{ShopVui:'app_session = m5…',IdP:'idp_session = k3…'},'Xong. ShopVui đặt cookie phiên của riêng nó. Bây giờ có hai phiên độc lập: một ở ShopVui, một ở IdP.']],
+sso:[
+['shopvui.localhost:9001',{IdP:'idp_session = k3…',ShopVui:'app_session = m5…',PhimHay:'(trống)'},'Bạn vừa đăng nhập ShopVui. IdP có phiên của nó, ShopVui có phiên của nó.'],
+['phimhay.localhost:9002',{IdP:'idp_session = k3…',ShopVui:'app_session = m5…',PhimHay:'(trống)'},'Mở PhimHay. Nó chưa biết bạn là ai, và cũng không thấy cookie của ShopVui.'],
+['idp.localhost:9000/authorize?client_id=phimhay&…',{IdP:'idp_session = k3… (được gửi đi)',ShopVui:'app_session = m5…',PhimHay:'app_login = r2…'},'Bấm đăng nhập, PhimHay chuyển bạn sang IdP như thường lệ. Nhưng lần này trình duyệt đã có cookie của IdP nên tự gửi kèm.'],
+['phimhay.localhost:9002/callback?code=Qp8…&state=…',{IdP:'idp_session = k3…',ShopVui:'app_session = m5…',PhimHay:'app_login = r2…'},'IdP nhận ra bạn, bỏ qua ô mật khẩu, phát ngay một code mới cho PhimHay. Việc này nhanh đến mức bạn chỉ thấy trang nháy một cái.'],
+['phimhay.localhost:9002',{IdP:'idp_session = k3…',ShopVui:'app_session = m5…',PhimHay:'app_session = t7…'},'PhimHay đổi code lấy ID Token riêng, có aud = phimhay, rồi tạo phiên riêng. Không ai chia sẻ token cho ai.'],
+['shopvui.localhost:9001/logout',{IdP:'idp_session = k3…',ShopVui:'(đã xóa)',PhimHay:'app_session = t7…'},'Bấm Thoát ở ShopVui. Chỉ phiên của ShopVui mất. PhimHay vẫn vào được, IdP vẫn nhớ bạn.']]};
+
+const MUOI=[
+['Trình duyệt → ShopVui','Bấm “Đăng nhập bằng IdP”','ShopVui sinh ba số ngẫu nhiên: state, nonce, code_verifier, giữ ở máy chủ của mình.'],
+['ShopVui → trình duyệt','Chuyển hướng sang IdP (302)','Kèm state, nonce và code_challenge là bản băm của verifier. Verifier thì chưa gửi.'],
+['Trình duyệt → IdP','Mở trang /authorize','IdP kiểm tra client_id và redirect_uri có đúng như đã đăng ký, để không trả code cho kẻ lạ.'],
+['Trình duyệt → IdP','Nhập mật khẩu tại IdP','ShopVui không thấy mật khẩu. IdP đặt cookie phiên của nó, đây là nền của SSO.'],
+['IdP → ShopVui','Trả code và state qua trình duyệt','Đường này dễ lộ nên chỉ đưa mã dùng một lần. ShopVui kiểm tra state có khớp không.'],
+['ShopVui → IdP','Gửi code và verifier thẳng cho IdP','Kênh sau, trình duyệt không thấy. Đây là lúc verifier xuất hiện lần đầu.'],
+['Tại IdP','Băm lại verifier và so sánh (PKCE)','Khớp nghĩa là người đổi code đúng là người đã bắt đầu ở bước 2.'],
+['IdP → ShopVui','Ký ID Token và trả về','Ký bằng khóa bí mật. Kèm một Access Token để gọi API nếu cần.'],
+['Tại ShopVui','Kiểm tra ID Token qua sáu cửa','alg, chữ ký, iss, aud, exp, nonce. Trượt một cửa là từ chối.'],
+['ShopVui → trình duyệt','Tạo phiên riêng, cho vào','ID Token xong nhiệm vụ. Từ đây ShopVui dùng cookie của chính nó.']];
+
+const MA=[
+['MatMa.java, hàm pkceChallenge (bài 7)',[
+['static String pkceChallenge(String verifier) {','Hàm nhận bí mật verifier, trả về bản băm để gửi đi trước ở bước 2.'],
+['    return b64url(sha256(utf8(verifier)));','Đọc từ trong ra. utf8 đổi chữ thành byte. sha256 băm ra 32 byte. b64url viết 32 byte đó thành 43 ký tự để gắn vào địa chỉ web.']]],
+['IdP.java, hàm token (bước 6 và 7)',[
+['Grant grant = codes.remove(f.get("code"));','Tìm code trong bảng và xóa luôn. Gửi lại code đó lần hai sẽ được null, nên bị từ chối. Một dòng này chặn cả kiểu tấn công “dùng lại code”.'],
+['String computed = MatMa.pkceChallenge(f.getOrDefault("code_verifier", ""));','Băm lại verifier vừa nhận. Nếu người gửi không kèm verifier thì coi như chuỗi rỗng, băm ra chắc chắn không khớp.'],
+['boolean match = MatMa.bangNhau(computed, grant.challenge());','So với bản băm đã nhận từ bước 3. bangNhau so hết cả chuỗi rồi mới trả lời, để kẻ gian không đo thời gian mà đoán dần được.']]],
+['MatMa.java, hàm rs256Sign (bước 8)',[
+['BigInteger m = new BigInteger(1, pkcs1Pad(message, 256));','pkcs1Pad băm nội dung rồi đệm cho đủ 256 byte. new BigInteger(1, …) coi 256 byte đó là một số dương rất lớn. Đây là h = 4 của bài 8, phiên bản thật.'],
+['BigInteger s = m.modPow(khoa.d(), khoa.n());','Chính là s = h^d mod n. Trong bài tính tay: 4^7 mod 33 = 16. modPow lấy dư ngay sau mỗi phép nhân nên không bao giờ sinh ra số khổng lồ.'],
+['return toBytes(s, 256);','Viết số kết quả thành đúng 256 byte. Đó là chữ ký, phần thứ ba của token.']]],
+['MatMa.java, hàm rs256Verify (bước 9)',[
+['BigInteger m = s.modPow(e, n);','Mở chữ ký bằng khóa công khai. Trong bài tính tay: 16^3 mod 33 = 4.'],
+['return MessageDigest.isEqual(toBytes(m, size), pkcs1Pad(message, size));','Tự băm và đệm nội dung nhận được, rồi so hai khối 256 byte. Nội dung bị sửa một chữ thì hai khối lệch nhau.']]],
+['UngDung.java, hàm verifyIdToken (sáu cửa, bước 9)',[
+['if (!"RS256".equals(jwt.header().get("alg")))','Cửa 1. Chỉ nhận RS256, mặc token tự khai gì. Bỏ dòng này thì mở đường cho alg = none và bẫy HS256.'],
+['if (!MatMa.rs256Verify(jwt.signedPart(), jwt.signature(), n, e))','Cửa 2. Chữ ký sai là nội dung bị sửa hoặc người ký không phải IdP.'],
+['if (!issuer.equals(claims.get("iss")))','Cửa 3. Đúng nơi cấp mà mình đã cấu hình.'],
+['if (!clientId.equals(aud) && !List.of(clientId).equals(aud))','Cửa 4. Token có cấp cho mình không. Chuẩn cho phép aud là một chuỗi hoặc một danh sách nên phải xét cả hai.'],
+['if (!(claims.get("exp") instanceof Number exp) || Web.clock() >= exp.doubleValue())','Cửa 5. Thiếu exp hoặc exp không phải số thì từ chối luôn. Có exp thì so với giờ hiện tại.'],
+['if (!(claims.get("nonce") instanceof String daNhan) || !MatMa.bangNhau(daNhan, nonce))','Cửa 6. nonce trong token phải khớp nonce của phiên đang đăng nhập.']]],
+['IdP.java, hàm authorize (SSO)',[
+['User user = sessions.get(r.cookies.get("idp_session"));','Lấy cookie phiên của IdP mà trình duyệt gửi kèm, tra xem là ai.'],
+['if (user != null) {','Tìm thấy nghĩa là người này đã đăng nhập từ trước. Bỏ qua ô mật khẩu, phát code luôn. SSO nằm trọn trong hai dòng này.']]]];
+
+const VIEC=[
+'Dịch và chạy: <code>javac -encoding UTF-8 -d build *.java</code>, rồi <code>java -cp build Chay</code>. Trình duyệt mở <code>localhost:9010</code>.',
+'Đăng nhập ShopVui bằng <code>an</code> / <code>matkhau123</code>. Lúc gõ mật khẩu, đọc to tên trang trên thanh địa chỉ.',
+'Ở màn hình theo dõi, bấm từng bước 1 đến 10. Trước khi bấm mỗi bước, tự nói xem sẽ thấy gì.',
+'Mở PhimHay, bấm đăng nhập. Tìm trong màn hình theo dõi dòng ghi “Cookie phiên còn hiệu lực”.',
+'Bật Chặn gói, đăng nhập lại, giữ gói trả token rồi đổi <code>sub</code> thành <code>admin</code>. Đoán lý do bị từ chối trước khi gửi.',
+'Cửa sổ thứ hai: <code>java -cp build TanCong</code>. Với mỗi dòng trong 11 dòng, nói tên thứ đã chặn nó.',
+'Tự làm hỏng để hiểu. Trong <code>IdP.java</code>, đổi <code>codes.remove</code> thành <code>codes.get</code>, dịch lại, chạy <code>TanCong</code>. Kiểu nào lọt qua? Vì sao đúng kiểu đó? Xong nhớ sửa lại như cũ.',
+'Trong <code>UngDung.java</code>, xóa dấu <code>!</code> ở dòng kiểm tra <code>iss</code>, dịch lại, chạy <code>Chay</code> và đăng nhập. Đọc lý do trên trang đỏ. Sửa lại như cũ, chạy <code>TanCong</code> để chắc là đủ 11 dòng bị chặn.'];
+
+/* Lấy từ mục 18 và 23.6 của WIKI-OpenID-Connect.md: [nhóm, câu hỏi, trả lời] */
+const HOI=/*HOI*/[[1, "OIDC là thuật toán gì?", "<p>Là giao thức, không phải thuật toán. Bên trong dùng SHA-256, PKCE và chữ ký RS256.</p>"],
+[1, "OIDC khác OAuth 2.0 thế nào?", "<p>OAuth 2.0 lo ủy quyền: app được làm gì. OIDC thêm xác thực: người dùng là ai, bằng ID Token.</p>"],
+[1, "ID Token khác Access Token thế nào?", "<p>ID Token cho app đọc để biết người dùng. Access Token để gọi API, app không cần hiểu nội dung.</p>"],
+[1, "ID Token có được mã hóa không?", "<p>Mặc định chỉ được ký, ai cũng đọc được. Muốn che nội dung thì ký rồi mã hóa thêm bằng JWE.</p>"],
+[1, "Vì sao không trả token thẳng về trình duyệt cho nhanh?", "<p>Đó là luồng Implicit. Token nằm trên URL nên dễ lộ. Trả code trước, đổi token ở kênh sau thì kín hơn.</p>"],
+[1, "Đã có client_secret, cần PKCE làm gì?", "<p>App di động hay SPA không giữ được bí mật cố định vì ai cũng mở mã ra xem được. PKCE tạo bí mật mới cho mỗi phiên. Với app có máy chủ, PKCE còn chặn việc chèn code của người khác.</p>"],
+[1, "Kẻ gian chặn được cả code_challenge thì sao?", "<p>Vẫn vô dụng. Cần verifier, mà SHA-256 là hàm một chiều.</p>"],
+[1, "Vì sao phải băm trước khi ký?", "<p>RSA chỉ xử lý được số nhỏ hơn n, còn nội dung dài tùy ý. Băm đưa về 32 byte. Ngoài ra, RSA “trần” không băm có thể bị ghép chữ ký để giả chữ ký mới.</p>"],
+[1, "Ký và mã hóa RSA khác gì?", "<p>Ký dùng khóa bí mật, kiểm tra bằng khóa công khai. Mã hóa dùng khóa công khai, giải mã bằng khóa bí mật.</p>"],
+[1, "App lấy khóa công khai ở đâu, làm sao biết không bị giả?", "<p>Từ JWKS của IdP, tải qua HTTPS. Lòng tin dựa vào chứng chỉ TLS và địa chỉ IdP đã cấu hình trước.</p>"],
+[1, "Chữ ký đúng rồi, sao còn kiểm tra aud?", "<p>Token của app khác cũng có chữ ký đúng. <code>aud</code> cho biết token có dành cho mình không.</p>"],
+[1, "state khác nonce thế nào?", "<p><code>state</code> bảo vệ lượt chuyển hướng về app (chống CSRF). <code>nonce</code> nằm trong ID Token và gắn token với phiên (chống phát lại).</p>"],
+[1, "SSO có phải các app dùng chung token không?", "<p>Không. Các app dùng chung <i>phiên tại IdP</i>. Mỗi app nhận token riêng.</p>"],
+[1, "Đăng xuất Google thì ShopVui có tự thoát không?", "<p>Không chắc. ShopVui có phiên riêng, chỉ thoát theo nếu hai bên cài chuẩn logout.</p>"],
+[1, "Vì sao dùng sub mà không dùng email?", "<p>Email có thể đổi, cấp lại cho người khác, hoặc chưa xác minh. Vụ nOAuth là ví dụ.</p>"],
+[1, "Lộ ID Token thì sao?", "<p>Lộ thông tin cá nhân trong payload. Khó dùng để đăng nhập nơi khác nhờ <code>aud</code>, <code>exp</code>, <code>nonce</code>. Lộ Access Token nguy hiểm hơn vì gọi được API đến khi hết hạn.</p>"],
+[1, "Lộ khóa bí mật của IdP thì sao?", "<p>Kẻ gian giả được token của mọi người dùng. IdP phải gỡ khóa khỏi JWKS và thay khóa ngay. Vì vậy khóa thường được cất trong thiết bị chuyên dụng (HSM).</p>"],
+[1, "Vì sao e hay là 65537?", "<p>Là số nguyên tố, dạng nhị phân chỉ có hai bit 1 nên tính nhanh, và đủ lớn để tránh vài kiểu tấn công nhắm vào e quá nhỏ.</p>"],
+[1, "Vì sao RSA 2048 bit an toàn còn ví dụ n = 33 thì không?", "<p>An toàn dựa vào độ khó phân tích n. 33 = 3 × 11 nhẩm ra ngay, còn số 617 chữ số thì chưa có cách khả thi.</p>"],
+[1, "Đề tài này liên quan gì đến các nhóm khác?", "<p>OIDC chạy trên TLS (nhóm 2), cùng mục tiêu SSO với Kerberos (nhóm 7), cùng dùng chữ ký số như DNSSEC, PGP và Blockchain (nhóm 4, 5, 10).</p>"],
+[2, "Sao em biết hàm ký tự viết là đúng?", "<p>Chạy <code>java -cp build MatMa</code>. Chương trình ký cùng một nội dung bằng hàm của nhóm và bằng <code>Signature(\"SHA256withRSA\")</code> có sẵn của Java. Hai chữ ký giống nhau từng byte, và bên này xác minh được chữ ký của bên kia.</p>"],
+[2, "Đã có sẵn Signature, sao còn tự viết?", "<p>Để thấy và giải thích được phép tính <code>m^d mod n</code>. Sản phẩm thật phải dùng thư viện, vì bản tự viết chưa chống được tấn công đo thời gian khi ký.</p>"],
+[2, "modPow có tính ra số khổng lồ không?", "<p>Không. Nó lấy dư ngay sau mỗi phép nhân, giống cách tính tay ở bài 8.</p>"],
+[2, "Vì sao so sánh bằng MessageDigest.isEqual mà không dùng equals?", "<p><code>equals</code> có thể dừng ở chỗ sai đầu tiên. Kẻ gian đo thời gian có thể đoán dần. <code>isEqual</code> không phụ thuộc vị trí sai. Hàm <code>bangNhau</code> gọi lại nó cho kiểu chuỗi.</p>"],
+[2, "Vì sao dùng SecureRandom mà không dùng Random?", "<p><code>Random</code> đoán được nếu biết vài kết quả trước. <code>SecureRandom</code> lấy số ngẫu nhiên an toàn từ hệ điều hành.</p>"],
+[2, "Dòng nào khiến code chỉ dùng được một lần?", "<p><code>codes.remove(...)</code> trong <code>IdP.token</code>: lấy ra là xóa.</p>"],
+[2, "e.modInverse(phi) là gì?", "<p>Tìm <code>d</code> sao cho <code>e × d</code> chia <code>phi</code> dư 1. Với số nhỏ: 3 × 7 = 21, chia 20 dư 1.</p>"],
+[2, "Hai số nguyên tố lấy ở đâu?", "<p><code>BigInteger.probablePrime(1024, ...)</code> của Java. Nó chọn số ngẫu nhiên rồi kiểm tra bằng thuật toán xác suất. Xác suất nhầm không quá 1/2¹⁰⁰.</p>"],
+[2, "SSO nằm ở dòng nào?", "<p>Hai dòng đầu của phần SSO trong <code>IdP.authorize</code>: <code>sessions.get(r.cookies.get(\"idp_session\"))</code> rồi <code>if (user != null)</code>. Tìm thấy phiên thì bỏ qua ô mật khẩu.</p>"],
+[2, "Vì sao redirect_uri sai thì không chuyển hướng về báo lỗi?", "<p>Địa chỉ đó có thể của kẻ gian.</p>"],
+[2, "Mật khẩu lưu thế nào?", "<p>Không lưu mật khẩu gốc. <code>hashPassword</code> băm bằng PBKDF2 với muối ngẫu nhiên, lặp 600.000 vòng để kẻ trộm được dữ liệu cũng dò rất chậm.</p>"],
+[2, "Nhiều người đăng nhập cùng lúc thì sao?", "<p>Mỗi yêu cầu chạy trên một luồng riêng. Các <code>Map</code> dùng chung được bọc bằng <code>Collections.synchronizedMap</code>, nên hai luồng cùng gửi một code thì chỉ một luồng lấy được.</p>"],
+[2, "Demo khác hệ thống thật ở đâu?", "<p>Chạy HTTP trên một máy, dữ liệu nằm trong bộ nhớ, tự viết RSA để học, chưa giới hạn số lần nhập sai mật khẩu. Hệ thống thật cần HTTPS, cơ sở dữ liệu, thư viện mật mã đã kiểm định và khóa cất trong HSM.</p>"]]/*HET*/;
+
+/* ===== Dựng các khối ===== */
+const bai=[...document.querySelectorAll('section[data-bai]')],BUOI=[['Buổi 1: hiểu chuyện',1,3],['Buổi 2: tấm thẻ và luồng',4,5],['Buổi 3: băm và PKCE',6,7],['Buổi 4: chữ ký',8,9],['Buổi 5: nhìn toàn cảnh',10,11],['Buổi 6: mã nguồn và thi thử',12,13]];
+bai.forEach((s,i)=>s.insertAdjacentHTML('afterbegin',`<h2>${s.dataset.bai}</h2>`));
+const canLam=i=>[...bai[i].querySelectorAll('[data-q]')].map(e=>e.dataset.q).filter(k=>!k.endsWith('a'));
+const xong=i=>i===12?HOI.length>0&&HOI.every((_,k)=>L.thi[k]===2):canLam(i).every(k=>L.q[k])&&!!L.mo[i];
+
+for(const o of document.querySelectorAll('[data-q]')){
+  const k=o.dataset.q,[q,a]=Q[k],doan=k.endsWith('a');o.className='hoi'+(doan?' doan':'');
+  o.innerHTML=`<small>${doan?'Đoán trước khi học, sai cũng không sao':'Kiểm tra'}</small><h4>${esc(q)}</h4>`+tron(a.map((x,i)=>i)).map(i=>`<button class="lc" data-i="${i}">${esc(a[i][0])}</button>`).join('')+'<p class="gt" aria-live="polite"></p>';
+  o.onclick=e=>{const b=e.target.closest('.lc');if(!b)return;const x=a[b.dataset.i];
+    b.classList.add(x[1]?'d':'s');o.querySelector('.gt').innerHTML=`<b>${x[1]?'Đúng rồi.':doan?'Chưa đúng, đọc tiếp sẽ rõ.':'Chưa đúng, thử lại.'}</b> ${esc(x[2].replace(/^Đúng([.,] |\.$)/,'').replace(/^./,c=>c.toUpperCase()))}`;
+    if(x[1]){L.q[k]=1;luu();veTienDo()}};
+}
+bai.forEach((s,i)=>{const o=s.querySelector('[data-noi]');if(!o)return;const [h,y,m]=NOI[i];o.className='noi';
+  o.innerHTML=`<h3>Nói lại bằng lời của bạn</h3><label for="n${i}" style="font-weight:400;margin:0 0 10px">${esc(h)}</label><textarea id="n${i}" placeholder="Viết hoặc nói thành tiếng trước, rồi mới so"></textarea><button class="b" data-so>So với các ý chính</button><div hidden><p>Tick những ý bạn đã nói được:</p>${y.map((t,j)=>`<label class="y"><input type="checkbox" id="y${i}-${j}"${L.y[i+'-'+j]?' checked':''}>${esc(t)}</label>`).join('')}<p class="mau"><b>Một cách nói:</b> ${esc(m)}</p></div>`;
+  const t=o.querySelector('textarea'),k=o.querySelector('div');t.value=L.noi[i]||'';t.oninput=()=>{L.noi[i]=t.value;luu()};
+  o.querySelector('[data-so]').onclick=()=>{k.hidden=false;L.mo[i]=1;luu();veTienDo()};k.hidden=!L.mo[i];
+  k.onchange=e=>{L.y[e.target.id.slice(1)]=e.target.checked?1:0;luu()};
+});
+for(const o of document.querySelectorAll('[data-pl]')){
+  const [chon,ds]=PL[o.dataset.pl];let hang,dung,sai;o.className='o';
+  const lai=()=>{hang=tron(ds);dung=0;sai=false;ve()};
+  const ve=()=>{const x=hang[0];
+    if(!x){o.innerHTML=`<h4>Đúng ngay lần đầu ${dung}/${ds.length}.</h4><p>${dung===ds.length?'Không sai câu nào.':'Làm lại lần nữa cho đến khi đúng hết.'}</p><button class="b">Làm lại</button>`;o.querySelector('button').onclick=lai;return}
+    o.innerHTML=`<p>Còn ${hang.length} tình huống</p><h4>${esc(x[0])}</h4><div class="hang">${chon.map((c,i)=>`<button class="b" data-i="${i}">${esc(c)}</button>`).join('')}</div><p class="gt" aria-live="polite"></p>`;
+    o.querySelector('.hang').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=o.querySelector('.gt');
+      if(+b.dataset.i!==x[1]){sai=true;b.disabled=true;g.innerHTML=`<b>Không phải “${esc(chon[b.dataset.i])}”.</b> Thử lại.`;return}
+      if(!sai)dung++;sai=false;hang.shift();o.querySelectorAll('.hang button').forEach(z=>z.disabled=z!==b);b.classList.add('main');
+      g.innerHTML=`<b>Đúng.</b> ${esc(x[2])} `;const t=document.createElement('button');t.className='b';t.textContent=hang.length?'Tình huống tiếp':'Xem kết quả';t.onclick=ve;o.querySelector('.hang').onclick=null;g.after(t);t.focus()}};
+  lai();
+}
+for(const o of document.querySelectorAll('[data-di]')){
+  const d=DI[o.dataset.di];let i=0;o.className='o';
+  const ve=()=>{const [bar,jar,t]=d[i],cu=i?d[i-1][1]:{};
+    o.innerHTML=`<div class="thanh">${esc(bar)}</div><div class="lo">${Object.entries(jar).map(([k,v])=>`<div class="${i&&cu[k]!==v?'moi':''}"><b>Cookie của ${k}</b>${esc(v)}</div>`).join('')||'<div><b>Lọ cookie</b>(trống)</div>'}</div><p aria-live="polite">${esc(t)}</p><div class="hang"><button class="b" ${i?'':'disabled'}>Lùi</button><button class="b main" ${i<d.length-1?'':'disabled'}>Tiếp</button><span>${i+1}/${d.length}</span></div>`;
+    const [l,n]=o.querySelectorAll('button');l.onclick=()=>{i--;ve()};n.onclick=()=>{i++;ve();o.querySelectorAll('button')[i<d.length-1?1:0].focus()}};ve();
+}
+for(const d of document.querySelectorAll('[data-khung]'))d.ontoggle=()=>{if(d.open&&!d.querySelector('iframe'))d.insertAdjacentHTML('beforeend',`<iframe src="${d.dataset.khung}" title="Trang minh họa thuật toán"></iframe>`)};
+
+/* Trang đầu: thẻ và dấu vân tay */
+const goc=bits(sha256(enc('IdP|ShopVui|10:05|Nguyễn An')));
+$('d1').innerHTML=goc.map(b=>`<i${b?' class="k"':''}></i>`).join('');
+const veThe=()=>{const m=bits(sha256(enc('IdP|ShopVui|10:05|'+$('ten').value))),k=m.filter((b,i)=>b!==goc[i]).length;
+  $('d2').innerHTML=m.map((b,i)=>`<i${b?` class="${b!==goc[i]?'x':'k'}"`:''}></i>`).join('');
+  $('dk').className='ket'+(k?' sai':'');$('dk').textContent=k?`Lệch ${k}/256 ô: thẻ đã bị sửa, từ chối.`:'Khớp hoàn toàn: thẻ còn nguyên.'};
+$('ten').oninput=veThe;veThe();
+
+/* Bài 4: JWT */
+$('jwt').value=JSON.stringify({iss:'https://idp.example',sub:'an-001',aud:'shopvui',exp:1797949709,nonce:'kmRXi0o2Pb-7',name:'Nguyễn An'},null,2);
+const veJwt=()=>{let ok=true;try{JSON.parse($('jwt').value)}catch{ok=false}
+  $('jwtBao').innerHTML=ok?'Phần giữa giải ngược lại ra đúng nội dung bạn vừa gõ, không cần khóa nào. Phần chữ ký thì không đổi theo, vì bạn không có khóa của IdP để ký lại.':'<b style="color:var(--red)">JSON chưa đúng</b>, kiểm tra dấu ngoặc kép và dấu phẩy.';
+  if(ok)$('jwtRa').innerHTML=`<b>${b64u(enc('{"alg":"RS256","typ":"JWT","kid":"khoa-1"}'))}</b>.<i>${b64u(enc(JSON.stringify(JSON.parse($('jwt').value))))}</i>.(chữ ký của IdP)`};
+$('jwt').oninput=veJwt;veJwt();
+
+/* Bài 5 */
+$('muoi').innerHTML=MUOI.map((m,i)=>`<li><b>${i+1}</b><span>${m[0]}</span><span><b>${m[1]}.</b> ${m[2]}</span></li>`).join('');
+const xepLai=()=>{let k=0,sai=0;const o=$('xep');o.innerHTML=`<p id="xepBao" aria-live="polite">Bước 1 là gì?</p><ol></ol><div class="hang">${tron(MUOI.map((_,i)=>i)).map(i=>`<button class="b" data-i="${i}">${MUOI[i][1]}</button>`).join('')}</div>`;
+  o.querySelector('.hang').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lam')return xepLai();
+    if(+b.dataset.i!==k){sai++;$('xepBao').innerHTML=`<b>Chưa đến lượt bước đó.</b> Gợi ý cho bước ${k+1}: ${MUOI[k][0]}.`;return}
+    o.querySelector('ol').insertAdjacentHTML('beforeend',`<li>${MUOI[k][1]}</li>`);b.remove();k++;
+    $('xepBao').innerHTML=k<10?`Đúng. Bước ${k+1} là gì?`:`<b>Đủ mười bước, chọn nhầm ${sai} lần.</b>`;if(k===10)o.querySelector('.hang').innerHTML='<button class="b" id="lam">Xếp lại từ đầu</button>'}};
+xepLai();
+
+/* Bài 6 */
+const veBam=()=>{const a=sha256(enc($('ba').value)),b=sha256(enc($('bb').value)),A=bits(a),B=bits(b),k=A.filter((x,i)=>x!==B[i]).length;
+  $('ha').textContent=hex(a);$('hb').textContent=hex(b);$('luoi').innerHTML=A.map((x,i)=>x!==B[i]?'<i class="x"></i>':'<i></i>').join('');
+  $('khac').textContent=k?`Khác ${k} trên 256 bit, khoảng ${Math.round(k/2.56)}%.`:'Giống hệt nhau: 0 bit khác.'};
+$('ba').oninput=$('bb').oninput=veBam;veBam();
+
+/* Bài 7 */
+const ngau=n=>b64u(crypto.getRandomValues(new Uint8Array(n))),that=ngau(32),anh=challenge(that);
+$('pc').textContent=ngau(12);$('pch').textContent=anh;
+const nop=v=>{const c=challenge(v),ok=c===anh;$('ptinh').innerHTML=`IdP băm thứ bạn nộp: ${c}<br>IdP đang giữ: ${anh}`;$('pkq').hidden=false;$('pkq').className='ket'+(ok?'':' sai');
+  $('pkq').textContent=ok?'Khớp. IdP phát token. Đây là thứ chỉ ứng dụng thật có, nó chưa từng đi qua trình duyệt.':v===anh?'Không khớp. Nộp tấm ảnh thì IdP lại băm tấm ảnh, ra một chuỗi khác hẳn.':'Không khớp. IdP từ chối, và code này đã bị xóa.'};
+$('pgui').onclick=()=>nop($('pv').value);$('pthu').onclick=()=>{$('pv').value=anh;nop(anh)};$('pthat').onclick=()=>{$('pv').value=that;nop(that)};
+
+/* Bài 8: bài tập RSA. Bộ số chọn sao cho tính tay được */
+const BO=[[3,11,3],[3,17,3],[3,11,7],[5,11,3]];let dr=0;
+const raDe=()=>{const [p,q,e]=BO[dr%BO.length],n=p*q,f=(p-1)*(q-1);let d=1;while(e*d%f!==1)d++;
+  const h=dr?2+Math.floor(Math.random()*7):5,s=powmod(h,d,n);dr++;
+  const mu=[];for(let k=1;k<=d;k*=2)mu.push(`${h}<sup>${k}</sup> mod ${n} = ${powmod(h,k,n)}`);
+  const o=[['n = p × q',n,`Nhân ${p} với ${q}.`],['φ = (p − 1)(q − 1)',f,`${p-1} × ${q-1}.`],[`d, sao cho ${e} × d chia φ dư 1`,d,`Thử các số ${f}k + 1 (${f+1}, ${2*f+1}, ${3*f+1}…) xem số nào chia hết cho ${e}.`],[`Chữ ký s = ${h}<sup>d</sup> mod n`,s,`Bình phương liên tiếp: ${mu.join('; ')}. Tách d thành tổng các lũy thừa của 2 rồi nhân các dòng tương ứng, lấy dư sau mỗi lần nhân.`],[`Kiểm tra: s<sup>${e}</sup> mod n`,h,'Kết quả phải quay về đúng h.']];
+  $('rsa').innerHTML=`<h4>p = ${p}, q = ${q}, e = ${e}. Ký bản băm h = ${h}.</h4><div class="so">${o.map((x,i)=>`<label for="r${i}">${x[0]}</label><input id="r${i}" inputmode="numeric" autocomplete="off">`).join('')}</div><div class="hang"><button class="b main" id="rk">Kiểm tra</button><button class="b" id="rm">Đề khác</button></div><p class="gt" id="rb" aria-live="polite"></p>`;
+  $('rk').onclick=()=>{let loi='';o.forEach((x,i)=>{const v=$('r'+i),ok=v.value.trim()!==''&&+v.value===x[1];v.className=v.value.trim()===''?'':ok?'d':'s';if(!ok&&!loi)loi=`<b>${v.value.trim()===''?'Tiếp theo':'Xem lại'}: ${x[0]}.</b> ${x[2]}`});
+    $('rb').innerHTML=loi||`<b>Đúng hết.</b> Bạn vừa ký h = ${h} thành s = ${s} bằng khóa bí mật ${d}, rồi mở lại bằng khóa công khai (${n}, ${e}).`};
+  $('rm').onclick=raDe};
+raDe();
+
+/* Bài 12 */
+MA.forEach(([ten,dong])=>{const o=document.createElement('div');o.innerHTML=`<h4 style="margin:24px 0 0;font-size:17px">${ten}</h4><div class="ma">${dong.map((x,i)=>`<button aria-pressed="false" data-i="${i}">${esc(x[0])}</button>`).join('')}</div><p class="giai" aria-live="polite">Bấm một dòng ở trên.</p>`;
+  o.querySelector('.ma').onclick=e=>{const b=e.target.closest('button');if(!b)return;o.querySelectorAll('.ma button').forEach(x=>x.setAttribute('aria-pressed',x===b));o.querySelector('.giai').textContent=dong[b.dataset.i][1]};$('ma').append(o)});
+$('viec').innerHTML=VIEC.map((v,i)=>`<label><input type="checkbox" id="v${i}"${L.viec[i]?' checked':''}><span>${v}</span></label>`).join('');
+$('viec').onchange=e=>{L.viec[e.target.id.slice(1)]=e.target.checked?1:0;luu()};
+
+/* Bài 13: thẻ hỏi. Mức 0 chưa biết, 1 còn vấp, 2 trôi chảy; ưu tiên mức thấp */
+const NHOM=['Tất cả','Lý thuyết','Mã nguồn'];let nhom=0,nay=-1;
+const trongNhom=()=>HOI.map((_,i)=>i).filter(i=>!nhom||HOI[i][0]===nhom);
+const rut=()=>{const ds=trongNhom().filter(i=>i!==nay),can=ds.filter(i=>L.thi[i]!==2),tu=can.length?can:ds;nay=tu[Math.floor(Math.random()*tu.length)];
+  $('cau').textContent=HOI[nay][1];$('dap').hidden=true;$('dap').innerHTML=HOI[nay][2];
+  $('nut').innerHTML='<button class="b main">Mở đáp án</button><button class="b">Câu khác</button>';const [m,k]=$('nut').children;k.onclick=rut;
+  m.onclick=()=>{$('dap').hidden=false;$('nut').innerHTML=['Không biết','Còn vấp','Nói trôi chảy'].map(t=>`<button class="b">${t}</button>`).join('');[...$('nut').children].forEach((b,i)=>b.onclick=()=>{L.thi[nay]=i;luu();veThi();veTienDo();rut()})}};
+const veThi=()=>{const ds=trongNhom(),c=m=>ds.filter(i=>L.thi[i]===m).length;
+  $('loc').innerHTML=NHOM.map((t,i)=>`<button class="b" aria-pressed="${i===nhom}">${t}</button>`).join('');[...$('loc').children].forEach((b,i)=>b.onclick=()=>{nhom=i;nay=-1;veThi();rut()});
+  $('do').innerHTML=`<i style="width:${100*c(2)/ds.length}%"></i><i style="width:${100*c(1)/ds.length}%"></i>`;$('dem').textContent=`${c(2)} câu trôi chảy, ${c(1)} câu còn vấp, trên ${ds.length} câu.`};
+if(HOI.length){veThi();rut()}
+$('chep').onclick=async()=>{const t=NOI.map((n,i)=>L.noi[i]?.trim()?`Bài ${i+1}. ${n[0]}\n${L.noi[i].trim()}`:'').filter(Boolean).join('\n\n');
+  if(!t){$('chepBao').textContent='Bạn chưa viết đoạn nào ở cuối các bài.';return}
+  const v='Chấm giúp mình phần tự giải thích về OpenID Connect. Chỉ ra chỗ sai, chỗ thiếu, rồi hỏi lại mình một câu cho mỗi đoạn yếu.\n\n'+t;
+  try{await navigator.clipboard.writeText(v);$('chepBao').textContent='Đã chép.'}catch{$('chepO').hidden=false;$('chepO').value=v;$('chepO').select();$('chepBao').textContent='Không tự chép được, hãy chép trong ô bên dưới.'}};
+
+/* ===== Điều hướng ===== */
+let dang=-1;
+const veTienDo=()=>{const x=bai.map((_,i)=>xong(i)),n=x.filter(Boolean).length,tiep=x.indexOf(false);
+  $('ds').innerHTML=bai.map((s,i)=>`<a href="#bai-${i+1}" class="${x[i]?'xong':''}"${i===dang?' aria-current="page"':''}>${i+1}. ${s.dataset.bai}</a>`).join('');
+  $('tiendo').textContent=`Xong ${n}/${bai.length} bài`;
+  $('mucluc').innerHTML=BUOI.map(([t,a,b])=>`<div class="buoi"><h3>${t}</h3><div>${bai.slice(a-1,b).map((s,j)=>{const i=a-1+j;return `<a href="#bai-${i+1}" class="${x[i]?'xong':''}"><b>${i+1}</b><span>${s.dataset.bai}</span><span>${x[i]?'Đã xong':''}</span></a>`}).join('')}</div></div>`).join('');
+  $('batdau').href='#bai-'+((tiep<0?12:tiep)+1);$('batdau').textContent=tiep<0?'Ôn vấn đáp':n||Object.keys(L.q).length?`Học tiếp bài ${tiep+1}`:'Bắt đầu bài 1'};
+$('chon').innerHTML=bai.map((s,i)=>`<option value="${i+1}">Bài ${i+1}. ${s.dataset.bai}</option>`).join('');
+$('chon').onchange=e=>location.hash='bai-'+e.target.value;
+const mo=()=>{const m=/^#bai-(\d+)$/.exec(location.hash);dang=m&&bai[m[1]-1]?m[1]-1:-1;
+  $('nha').hidden=dang>=0;$('lop').hidden=dang<0;bai.forEach((s,i)=>s.hidden=i!==dang);veTienDo();
+  if(dang>=0){$('chon').value=dang+1;$('cuoi').innerHTML=(dang?`<a class="b" href="#bai-${dang}">Bài trước</a>`:'<span></span>')+(dang<bai.length-1?`<a class="b main" href="#bai-${dang+2}">Bài ${dang+2}. ${bai[dang+1].dataset.bai}</a>`:'<a class="b main" href="#dau">Về mục lục</a>')}
+  scrollTo(0,0)};
+addEventListener('hashchange',mo);mo();
+
+/* Tự kiểm tra: sai một ý là báo ngay trong bảng điều khiển */
+const can=(d,t)=>console.assert(d,'HỎNG: '+t);
+can(challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')==='E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM','PKCE theo RFC 7636');
+can(powmod(4,7,33)===16&&powmod(16,3,33)===4,'ví dụ RSA');
+can(BO.every(([p,q,e])=>{const n=p*q,f=(p-1)*(q-1);let d=1;while(e*d%f!==1)d++;for(let h=2;h<n;h++)if(powmod(powmod(h,d,n),e,n)!==h)return false;return d!==e}),'bộ số bài tập RSA');
+can(Object.values(Q).every(([,a])=>a.filter(x=>x[1]).length===1),'mỗi câu đúng một đáp án');
+can(NOI.length===12&&bai.length===13&&MUOI.length===10,'đủ bài');
+}
+</script>
+</body>
+</html>

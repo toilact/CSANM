@@ -5,3 +5,4 @@ demo/google_config.json
 burp.der
 burp.pem
 .remember/
+demo/build/

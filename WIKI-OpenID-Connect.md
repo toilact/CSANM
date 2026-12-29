@@ -487,7 +487,9 @@ Mỗi app có ID Token và phiên riêng. App muốn buộc nhập lại mật k
 
 **JWKS:** danh sách khóa công khai của IdP dạng JSON. Trường `kid` trong header token cho biết dùng khóa nào. Nhờ đó IdP thay khóa định kỳ mà không phải báo từng app.
 
-**Refresh token:** dùng để xin Access Token mới khi hết hạn mà không bắt đăng nhập lại. Có giá trị lâu nên phải giữ kỹ.
+**Refresh token:** dùng để xin Access Token mới khi hết hạn mà không bắt đăng nhập lại. Có giá trị lâu nên phải giữ kỹ: chỉ để ở máy chủ, và nên đổi refresh token mới sau mỗi lần dùng để phát hiện bản bị trộm. Demo không cài, vì Access Token ở đây chỉ sống 5 phút và không gọi API nào.
+
+**Phần mềm IdP có sẵn:** ngoài đời hiếm khi tự viết IdP như demo. Keycloak là phần mềm mã nguồn mở, cài trên máy chủ của mình, có sẵn OIDC, SSO, xác thực hai lớp. Auth0, Okta, Microsoft Entra ID là dịch vụ thuê. Nhóm tự viết IdP để thấy được bên trong nó làm gì.
 
 **UserInfo:** API trả thêm thông tin người dùng, gọi bằng Access Token. App phải kiểm tra `sub` trả về trùng với `sub` trong ID Token.
 
@@ -588,6 +590,8 @@ OIDC chạy trên TLS (nhóm 2), cùng mục tiêu SSO với Kerberos (nhóm 7),
 
 ## 20. Lộ trình tự học
 
+**Nên bắt đầu ở đây:** mở [bai_giang.html](demo/bai_giang.html) bằng trình duyệt, không cần mạng. Đó là khóa 13 bài chia 6 buổi, có câu hỏi, bài tập tính tay, trò chơi và thi thử vấn đáp. Bảng dưới là phần đọc thêm trong wiki.
+
 | Buổi | Đọc | Tự kiểm tra |
 |---|---|---|
 | 1 | Phần 1 đến 5 | Kể lại OIDC khác OAuth 2.0 trong 1 phút, không nhìn tài liệu |
@@ -649,78 +653,166 @@ Câu trả lời ngắn: **TLS mã hóa đường truyền, PKCE bảo vệ code
 
 ## 23. Chương trình demo và giải thích mã nguồn
 
+Viết bằng **Java 17 thuần**, không dùng Spring hay thư viện ngoài. Lý do: thư viện sẽ làm giúp gần hết giao thức, khi đó không còn dòng nào để chỉ vào mà giải thích.
+
 ### 23.1. Chạy
 
 ```
 cd demo
-python3 chay.py        # mở http://localhost:9010
-python3 tan_cong.py    # cửa sổ thứ hai: 11 kiểu tấn công
+javac -encoding UTF-8 -d build *.java     # dịch mã nguồn, làm một lần và sau mỗi lần sửa code
+java -cp build Chay                       # mở http://localhost:9010
+java -cp build TanCong                    # cửa sổ thứ hai: 11 kiểu tấn công
 ```
 
 Tài khoản mẫu: `an` / `matkhau123`. Trong demo `client_id` là `shopvui`; ví dụ trong wiki và slide ghi `shopvui-web`.
 
-### 23.2. Từng file làm gì
+### 23.2. Câu chuyện trong một phút
 
-| File | Nhiệm vụ | Hàm cần thuộc |
-|---|---|---|
-| [mat_ma.py](demo/mat_ma.py) | Mật mã | `pkce_challenge`, `rsa_generate`, `rs256_sign`, `rs256_verify` |
-| [idp.py](demo/idp.py) | Máy chủ IdP | `authorize`, `login`, `issue_code`, `token` |
-| [app.py](demo/app.py) | Ứng dụng | `login`, `callback`, `verify_id_token` |
-| [web.py](demo/web.py) | Nhận và trả HTTP, ghi nhật ký, giữ gói tin | `log`, `Gate.hold`, `clock` |
-| [trang.py](demo/trang.py) | Giao diện hai ứng dụng và IdP, không có logic bảo mật | không cần thuộc |
-| [chay.py](demo/chay.py) | Bật mọi máy chủ | `start` |
-| [tan_cong.py](demo/tan_cong.py) | Thử tấn công, cũng là bài kiểm thử | `main` |
+Có **ba máy chủ** cùng chạy trên máy bạn. Mỗi máy chủ là một nhân vật:
 
-### 23.3. Mười bước ứng với hàm nào
+| Nhân vật | Ngoài đời giống | Việc của nó | File |
+|---|---|---|---|
+| **IdP** | Google | Giữ mật khẩu. Kiểm tra người dùng rồi cấp “thẻ” có chữ ký (ID Token) | `IdP.java` |
+| **ShopVui** | Trang bán hàng có nút “Đăng nhập bằng Google” | Không giữ mật khẩu. Nhận thẻ, kiểm tra chữ ký, cho vào | `UngDung.java` |
+| **PhimHay** | Một trang khác cũng dùng Google | Giống hệt ShopVui, để thấy SSO | `UngDung.java` |
+
+ShopVui và PhimHay dùng chung một lớp, chỉ khác tên và cổng. Vì vậy hiểu `UngDung.java` là hiểu cả hai.
+
+### 23.3. Nên đọc file nào trước
+
+Chỉ cần thuộc **ba file đầu**. Các file còn lại biết để làm gì là đủ.
+
+| Thứ tự | File | Nó làm gì | Hàm cần thuộc |
+|---|---|---|---|
+| 1 | [MatMa.java](demo/MatMa.java) | Mật mã: băm, ký, kiểm tra chữ ký | `pkceChallenge`, `rsaGenerate`, `rs256Sign`, `rs256Verify` |
+| 2 | [UngDung.java](demo/UngDung.java) | ShopVui và PhimHay | `login`, `callback`, `verifyIdToken` |
+| 3 | [IdP.java](demo/IdP.java) | Nơi giữ mật khẩu và ký token | `authorize`, `login`, `issueCode`, `token` |
+| 4 | [TanCong.java](demo/TanCong.java) | Đóng vai kẻ gian, thử 11 kiểu tấn công | Biết mỗi kiểu bị cửa nào chặn |
+| 5 | [Chay.java](demo/Chay.java) | Bật mọi máy chủ | `start` |
+| 6 | [Web.java](demo/Web.java) | Nhận và trả HTTP, ghi nhật ký, chặn gói | Biết `Gate.hold` giữ gói lại |
+| | [Json.java](demo/Json.java), [Trang.java](demo/Trang.java) | Đọc JSON; vẽ HTML | Không cần thuộc |
+| | [GoogleSSO.java](demo/GoogleSSO.java) | Đăng nhập bằng Google thật (tùy chọn) | Dùng lại `verifyIdToken` |
+| | [KiemThu.java](demo/KiemThu.java), [GoogleSSOTest.java](demo/GoogleSSOTest.java) | Bài kiểm thử | Không cần thuộc |
+
+**Java tối thiểu cần biết để đọc:**
+
+- `Map<String, Object>`: bảng tra cứu “tên → giá trị”. `m.get("iss")` lấy giá trị có tên `iss`. JSON và token đọc vào đều thành `Map`.
+- `byte[]`: dãy byte. Mật mã làm việc trên byte, không làm trên chữ.
+- `record KhoaRsa(BigInteger n, BigInteger e, BigInteger d) {}`: một hộp chứa ba giá trị, lấy ra bằng `khoa.n()`.
+- `BigInteger`: số nguyên dài tùy ý. `long` chỉ chứa 64 bit, còn khóa RSA dài 2048 bit.
+- `throw new IllegalArgumentException("chữ ký sai")`: dừng ngay và báo lỗi. Nơi gọi hàm bắt lỗi bằng `catch` rồi hiện trang từ chối.
+
+### 23.4. Mười bước ứng với hàm nào
 
 | Bước | Hàm | Điều đang xảy ra |
 |---|---|---|
-| 1, 2 | `App.login` | Sinh `state`, `nonce`, `verifier`; giữ ở máy chủ; gửi `challenge` sang IdP |
+| 1, 2 | `UngDung.login` | Sinh `state`, `nonce`, `verifier`; giữ ở máy chủ; gửi `challenge` sang IdP |
 | 3 | `IdP.authorize` | Kiểm tra `client_id`, `redirect_uri`, PKCE; có cookie phiên thì bỏ qua mật khẩu (SSO) |
 | 4 | `IdP.login` | Băm mật khẩu vừa nhập, so với bản băm đã lưu |
-| 5 | `IdP.issue_code` | Tạo code, nhớ kèm `challenge` và `nonce` |
-| 6 | `App.callback` | So `state`, rồi gửi code và `verifier` cho IdP |
+| 5 | `IdP.issueCode` | Tạo code, nhớ kèm `challenge` và `nonce` |
+| 6 | `UngDung.callback` | So `state`, rồi gửi code và `verifier` cho IdP |
 | 7, 8 | `IdP.token` | Băm lại `verifier`, so với `challenge`; khớp thì ký ID Token |
-| 9 | `verify_id_token` | Sáu cửa: alg, chữ ký, iss, aud, exp, nonce |
-| 10 | `App.callback` | Tạo phiên riêng của ứng dụng |
+| 9 | `UngDung.verifyIdToken` | Sáu cửa: alg, chữ ký, iss, aud, exp, nonce |
+| 10 | `UngDung.callback` | Tạo phiên riêng của ứng dụng |
 
-### 23.4. Đọc hiểu hai hàm quan trọng nhất
+### 23.5. Giải thích từng dòng các đoạn quan trọng
 
-```python
-m = int.from_bytes(pkcs1_pad(message, size), "big")
-return pow(m, key["d"], key["n"]).to_bytes(size, "big")      # rs256_sign
+**Đoạn 1. PKCE: băm bí mật trước khi gửi** (`MatMa.java`)
+
+```java
+static String pkceChallenge(String verifier) {
+    return b64url(sha256(utf8(verifier)));
+}
 ```
 
-`pkcs1_pad` băm nội dung bằng SHA-256 rồi thêm đệm cho đủ 256 byte. `int.from_bytes` coi 256 byte đó là một số rất lớn `m`. `pow(m, d, n)` tính `m^d mod n`. Kết quả là chữ ký.
+Đọc từ trong ra ngoài. `utf8` đổi chữ thành byte. `sha256` băm ra 32 byte, không đi ngược lại được. `b64url` viết 32 byte đó thành 43 ký tự để gắn vào địa chỉ web. ShopVui gửi bản băm này đi trước và giữ `verifier` lại.
 
-```python
-recovered = pow(s, e, n).to_bytes(size, "big")               # rs256_verify
-return hmac.compare_digest(recovered, pkcs1_pad(message, size))
+**Đoạn 2. IdP kiểm tra code và PKCE** (`IdP.java`, hàm `token`)
+
+```java
+Grant grant = codes.remove(f.get("code"));                         // lấy ra là xóa: chỉ dùng một lần
+String computed = MatMa.pkceChallenge(f.getOrDefault("code_verifier", ""));   // PKCE: băm lại...
+boolean match = MatMa.bangNhau(computed, grant.challenge());                  // ...rồi so sánh
 ```
 
-Dùng khóa công khai để “mở” chữ ký, ra lại khối 256 byte. Ứng dụng tự băm và đệm nội dung nhận được, rồi so hai khối. Nội dung bị sửa một chữ thì bản băm khác, hai khối lệch nhau.
+- Dòng 1: tìm code trong bảng và xóa luôn. Gửi lại code đó lần hai sẽ nhận `null`, nên bị từ chối.
+- Dòng 2: băm `verifier` vừa nhận.
+- Dòng 3: so với bản băm đã nhận ở bước 3. Kẻ trộm chỉ có code, không có `verifier`, nên không khớp.
 
-### 23.5. Câu hỏi về mã nguồn
+Trong file, giữa dòng 1 và dòng 2 còn một đoạn `if` kiểm tra code còn hạn, đúng ứng dụng và đúng `redirect_uri`.
 
-**1. `pow(m, d, n)` có tính ra số khổng lồ không?** Không. Python bình phương liên tiếp và lấy dư sau mỗi bước, giống cách tính tay ở phần 10.1.
+**Đoạn 3. IdP ký** (`MatMa.java`, hàm `rs256Sign`)
 
-**2. Vì sao dùng `hmac.compare_digest` thay vì `==`?** `==` có thể dừng ở ký tự sai đầu tiên. Kẻ gian đo thời gian có thể đoán dần. `compare_digest` không phụ thuộc vị trí sai.
+```java
+BigInteger m = new BigInteger(1, pkcs1Pad(message, 256));     // coi 256 byte là một số rất lớn
+BigInteger s = m.modPow(khoa.d(), khoa.n());
+return toBytes(s, 256);
+```
 
-**3. Vì sao dùng `secrets` mà không dùng `random`?** `random` đoán được nếu biết đủ kết quả trước. `secrets` lấy số ngẫu nhiên an toàn từ hệ điều hành.
+- `pkcs1Pad` băm nội dung bằng SHA-256 rồi thêm đệm cho đủ 256 byte. `new BigInteger(1, ...)` coi 256 byte đó là một số dương `m`.
+- `modPow(d, n)` tính `m^d mod n`. Đây chính là phép `4^7 mod 33 = 16` trong slide, chỉ khác là số dài 2048 bit.
+- `toBytes` viết kết quả lại thành đúng 256 byte. Đó là chữ ký. Chỉ IdP có `d`, nên chỉ IdP ký được.
 
-**4. Dòng nào khiến code chỉ dùng được một lần?** `self.codes.pop(...)`: lấy ra là xóa.
+**Đoạn 4. Ứng dụng kiểm tra chữ ký** (`MatMa.java`, hàm `rs256Verify`)
 
-**5. `is_prime` chạy thế nào?** Miller-Rabin: thử 40 số ngẫu nhiên. Mỗi lần thử, một hợp số lọt qua với xác suất tối đa 1/4, nên 40 lần thì xác suất lọt tối đa là 1/4⁴⁰.
+```java
+BigInteger m = s.modPow(e, n);
+return MessageDigest.isEqual(toBytes(m, size), pkcs1Pad(message, size));
+```
 
-**6. `pow(e, -1, phi)` là gì?** Tìm `d` sao cho `e × d` chia `phi` dư 1. Với số nhỏ: 3 × 7 = 21, chia 20 dư 1.
+Dùng khóa công khai để “mở” chữ ký, ra lại khối 256 byte mà IdP đã ký. Ứng dụng tự băm và đệm nội dung nhận được, rồi so hai khối. Sửa nội dung một chữ thì bản băm khác, hai khối lệch nhau.
 
-**7. SSO nằm ở dòng nào?** Trong `IdP.authorize`: `self.sessions.get(r.cookies.get("idp_session"))`. Có phiên thì gọi thẳng `issue_code`.
+**Đoạn 5. Sáu cửa kiểm tra ID Token** (`UngDung.java`, hàm `verifyIdToken`)
 
-**8. Vì sao `redirect_uri` sai thì không chuyển hướng về báo lỗi?** Địa chỉ đó có thể của kẻ gian.
+| Cửa | Dòng kiểm tra | Bỏ cửa này thì sao |
+|---|---|---|
+| alg | `if (!"RS256".equals(jwt.header().get("alg")))` | Kẻ gian khai `none` để khỏi cần chữ ký |
+| Chữ ký | `if (!MatMa.rs256Verify(jwt.signedPart(), jwt.signature(), n, e))` | Ai cũng sửa được `sub` thành `admin` |
+| iss | `if (!issuer.equals(claims.get("iss")))` | Nhận nhầm token của IdP khác |
+| aud | `if (!clientId.equals(aud) && !List.of(clientId).equals(aud))` | Token của PhimHay dùng được ở ShopVui |
+| exp | `if (!(claims.get("exp") instanceof Number exp) \|\| Web.clock() >= exp.doubleValue())` | Token cũ dùng được mãi |
+| nonce | `if (!(claims.get("nonce") instanceof String daNhan) \|\| !MatMa.bangNhau(daNhan, nonce))` | Token của phiên trước bị phát lại |
 
-**9. Demo khác hệ thống thật ở đâu?** Chạy HTTP trên một máy, dữ liệu nằm trong bộ nhớ, tự viết RSA để học, chưa giới hạn số lần nhập sai mật khẩu. Hệ thống thật cần HTTPS, cơ sở dữ liệu, thư viện mật mã đã kiểm định và khóa cất trong HSM.
+**Đoạn 6. SSO nằm ở đâu** (`IdP.java`, hàm `authorize`)
 
-**10. Sửa thử tại chỗ:** nếu thầy yêu cầu, đổi `!=` thành `==` ở dòng kiểm tra `iss` trong `verify_id_token` rồi chạy lại. Đăng nhập sẽ bị từ chối với lý do “iss không đúng IdP”. Nhớ đổi lại.
+```java
+User user = sessions.get(r.cookies.get("idp_session"));
+if (user != null) {                                // đã đăng nhập từ trước: SSO
+```
+
+Khi bạn đăng nhập ShopVui, IdP đặt cookie `idp_session` vào trình duyệt. Lúc PhimHay chuyển bạn sang IdP, trình duyệt gửi kèm cookie đó. IdP nhận ra bạn, bỏ qua form mật khẩu và phát code luôn.
+
+### 23.6. Câu hỏi về mã nguồn
+
+Che phần trả lời, tự nói thành tiếng trước rồi mới đọc.
+
+**1. Sao em biết hàm ký tự viết là đúng?** Chạy `java -cp build MatMa`. Chương trình ký cùng một nội dung bằng hàm của nhóm và bằng `Signature("SHA256withRSA")` có sẵn của Java. Hai chữ ký giống nhau từng byte, và bên này xác minh được chữ ký của bên kia.
+
+**2. Đã có sẵn `Signature`, sao còn tự viết?** Để thấy và giải thích được phép tính `m^d mod n`. Sản phẩm thật phải dùng thư viện, vì bản tự viết chưa chống được tấn công đo thời gian khi ký.
+
+**3. `modPow` có tính ra số khổng lồ không?** Không. Nó lấy dư ngay sau mỗi phép nhân, giống cách tính tay ở phần 10.1.
+
+**4. Vì sao so sánh bằng `MessageDigest.isEqual` mà không dùng `equals`?** `equals` có thể dừng ở chỗ sai đầu tiên. Kẻ gian đo thời gian có thể đoán dần. `isEqual` không phụ thuộc vị trí sai. Hàm `bangNhau` gọi lại nó cho kiểu chuỗi.
+
+**5. Vì sao dùng `SecureRandom` mà không dùng `Random`?** `Random` đoán được nếu biết vài kết quả trước. `SecureRandom` lấy số ngẫu nhiên an toàn từ hệ điều hành.
+
+**6. Dòng nào khiến code chỉ dùng được một lần?** `codes.remove(...)` trong `IdP.token`: lấy ra là xóa.
+
+**7. `e.modInverse(phi)` là gì?** Tìm `d` sao cho `e × d` chia `phi` dư 1. Với số nhỏ: 3 × 7 = 21, chia 20 dư 1.
+
+**8. Hai số nguyên tố lấy ở đâu?** `BigInteger.probablePrime(1024, ...)` của Java. Nó chọn số ngẫu nhiên rồi kiểm tra bằng thuật toán xác suất. Xác suất nhầm không quá 1/2¹⁰⁰.
+
+**9. SSO nằm ở dòng nào?** Đoạn 6 ở trên.
+
+**10. Vì sao `redirect_uri` sai thì không chuyển hướng về báo lỗi?** Địa chỉ đó có thể của kẻ gian.
+
+**11. Mật khẩu lưu thế nào?** Không lưu mật khẩu gốc. `hashPassword` băm bằng PBKDF2 với muối ngẫu nhiên, lặp 600.000 vòng để kẻ trộm được dữ liệu cũng dò rất chậm.
+
+**12. Nhiều người đăng nhập cùng lúc thì sao?** Mỗi yêu cầu chạy trên một luồng riêng. Các `Map` dùng chung được bọc bằng `Collections.synchronizedMap`, nên hai luồng cùng gửi một code thì chỉ một luồng lấy được.
+
+**13. Demo khác hệ thống thật ở đâu?** Chạy HTTP trên một máy, dữ liệu nằm trong bộ nhớ, tự viết RSA để học, chưa giới hạn số lần nhập sai mật khẩu. Hệ thống thật cần HTTPS, cơ sở dữ liệu, thư viện mật mã đã kiểm định và khóa cất trong HSM.
+
+**14. Sửa thử tại chỗ.** Nếu thầy yêu cầu, mở `UngDung.java`, xóa dấu `!` ở dòng `if (!issuer.equals(claims.get("iss")))`. Nhấn Ctrl+C để dừng demo, dịch lại rồi chạy lại. Đăng nhập sẽ bị từ chối với lý do “iss không đúng IdP”. Nhớ sửa lại như cũ.
 
 ## 24. Bám thang điểm, phân công, video
 
@@ -729,28 +821,28 @@ Dùng khóa công khai để “mở” chữ ký, ra lại khối 256 byte. Ứ
 | Khái niệm, cách giao thức làm việc, mã hóa, trao đổi dữ liệu bí mật | 4 | Slide “OAuth 2.0: được làm gì” đến “SSO”; wiki phần 3 đến 12 và 22 |
 | Phân tích vấn đề bảo mật | 1 | Slide “Đã thử 11 kiểu tấn công”, “Lỗi ngoài đời”, “không giải quyết được mọi thứ”; wiki phần 13, 14, 17 |
 | Chương trình minh họa giao thức | 5 | Thư mục `demo`; wiki phần 23 |
-| Vấn đáp cá nhân (35% điểm môn) | | Wiki phần 18 và 23.5 |
+| Vấn đáp cá nhân (35% điểm môn) | | Wiki phần 18 và 23.6 |
 
 ### Bảng phân công (điền tên thật, sửa theo việc thật)
 
 | Thành viên | Thuyết trình | Chuẩn bị |
 |---|---|---|
-| [Họ tên 1], [MSSV] | Khái niệm, luồng đăng nhập, dữ liệu bí mật | Slide, `idp.py` |
-| [Họ tên 2], [MSSV] | SHA-256, PKCE, RS256 | `mat_ma.py`, `thuat_toan.html` |
-| [Họ tên 3], [MSSV] | SSO, chạy demo, bảo mật | `app.py`, `tan_cong.py`, video |
+| [Họ tên 1], [MSSV] | Khái niệm, luồng đăng nhập, dữ liệu bí mật | Slide, `IdP.java` |
+| [Họ tên 2], [MSSV] | SHA-256, PKCE, RS256 | `MatMa.java`, `thuat_toan.html` |
+| [Họ tên 3], [MSSV] | SSO, chạy demo, bảo mật | `UngDung.java`, `TanCong.java`, video |
 
 Thầy hỏi mã nguồn từng người, nên ai cũng phải đọc phần 23.
 
 ### Kịch bản demo trước lớp (khoảng 5 phút)
 
-Chuẩn bị: chạy `python3 chay.py`, đặt hai cửa sổ trình duyệt cạnh nhau. Bên trái là ShopVui, bên phải là màn hình theo dõi.
+Chuẩn bị: dịch sẵn mã nguồn, chạy `java -cp build Chay`, đặt hai cửa sổ trình duyệt cạnh nhau. Bên trái là ShopVui, bên phải là màn hình theo dõi.
 
 1. **Mở đầu.** Để sẵn trang `localhost:9010` lúc thầy và lớp ổn định. Nói: hoa văn này là khóa công khai RSA 2048 bit vừa sinh, mỗi ô là một bit.
 2. **Đăng nhập bình thường.** ShopVui, đăng nhập, chỉ vào thanh địa chỉ đã đổi sang IdP. Quay sang màn hình theo dõi, bấm bước 7 và 9.
 3. **SSO.** Mở PhimHay, bấm đăng nhập: vào thẳng.
 4. **Đóng vai kẻ gian.** Thoát ShopVui, bấm Xóa màn hình, bật Chặn gói, đăng nhập lại. Bấm “Cho đi nguyên vẹn” đến khi giữ được gói “200 OK, gói trả token”. Bấm “Đổi sub thành admin”: nội dung bên dưới đổi thành `admin`. Gửi đi: ShopVui hiện trang đỏ, lý do “chữ ký sai”.
 5. **Mời thầy chọn.** Hỏi thầy muốn sửa trường nào, rồi sửa trực tiếp vào ô. Trường nào trong ID Token bị sửa thì chữ ký cũng sai.
-6. **Chốt.** Tắt Chặn gói, chạy `python3 tan_cong.py`: 11 kiểu đều bị chặn.
+6. **Chốt.** Tắt Chặn gói, chạy `java -cp build TanCong`: 11 kiểu đều bị chặn.
 
 **Hai điều phải nói đúng.** Ngoài đời, bước 6 và 8 nằm trong TLS giữa hai máy chủ nên kẻ gian bình thường không giữ được; demo giả định kẻ gian đã vượt qua được TLS để thấy chữ ký vẫn chặn. Còn riêng `access_token` không có chữ ký trong demo này: sửa nó thì đăng nhập vẫn thành công, vì ứng dụng nhận diện người dùng bằng ID Token.
 
@@ -759,7 +851,7 @@ Chuẩn bị: chạy `python3 chay.py`, đặt hai cửa sổ trình duyệt c�
 Không bắt buộc. Dùng khi thầy muốn thấy công cụ quen thuộc.
 
 1. Tải Burp Suite Community từ portswigger.net (miễn phí), mở một Temporary project.
-2. Tắt `chay.py` đang chạy, bật lại bằng `python3 chay.py --burp`. Cờ này đưa cả lời gọi từ ứng dụng tới IdP qua Burp ở cổng 8080, và cho code sống 10 phút thay vì 60 giây.
+2. Tắt demo đang chạy, bật lại bằng `java -cp build Chay --burp`. Cờ này đưa cả lời gọi từ ứng dụng tới IdP qua Burp ở cổng 8080, và cho code sống 10 phút thay vì 60 giây. Nếu cổng 8080 đã có chương trình khác dùng (ví dụ Docker), đổi cổng trong Burp ở Proxy > Proxy settings, rồi chạy `java -cp build Chay --burp=8081`.
 3. Trong Burp, vào Proxy > Intercept, bấm Open Browser, rồi mở `http://shopvui.localhost:9001`.
 4. Bật Intercept on để giữ từng request. Forward để cho đi.
 5. Muốn sửa token IdP trả về: chuột phải vào request `POST /token`, chọn Do intercept > Response to this request, rồi Forward.

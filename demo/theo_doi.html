@@ -121,7 +121,7 @@ async function poll(){
     queue.push(...events.slice(seen));seen=events.length;
     if(held&&!h.some(x=>x.id===held.id))drop();
     const next=h.find(x=>x.id>done);if(!held&&next&&!queue.length)show(next);
-  }catch{$('right').textContent='Mất kết nối với chương trình. Hãy chạy lại: python3 chay.py'}
+  }catch{$('right').textContent='Mất kết nối với chương trình. Hãy chạy lại: java -cp build Chay'}
 }
 detail(-1);poll();setInterval(poll,500);
 // Các bước 6 đến 10 chỉ mất vài mili giây, nên phát lại chậm để mắt theo kịp
